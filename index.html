@@ -1713,16 +1713,16 @@ STORY_CASES.forEach(cs => {
 });
 
 /* ===================== ENGINE (no DOM) ===================== */
-const STATE_VERSION = 3;
+const STATE_VERSION = 4;
 const FILE_FORMAT = 'practice-games-progress';
-const FILE_VERSION = 3;
+const FILE_VERSION = 4;
 const STORAGE_KEY = 'practiceGames.progress.v1';
 const SKILLS = ['mathFirst', 'mathSecond', 'mathCalc', 'storyMessage', 'storyEvidence'];
 const SKILL_GAME = { mathFirst: 'math', mathSecond: 'math', mathCalc: 'math', storyMessage: 'story', storyEvidence: 'story' };
 const SKILL_NAME = { mathFirst: 'Math: first step', mathSecond: 'Math: second step', mathCalc: 'Math: calculation', storyMessage: 'Story: message', storyEvidence: 'Story: evidence' };
 const GAME_SKILLS = { math: ['mathFirst', 'mathSecond', 'mathCalc'], story: ['storyMessage', 'storyEvidence'] };
-const MAX_TIER = 3; // highest tier any skill can reach
-const SKILL_MAX = { mathFirst: 3, mathSecond: 3, mathCalc: 2, storyMessage: 2, storyEvidence: 2 };
+const MAX_TIER = 5; // highest tier any skill can reach
+const SKILL_MAX = { mathFirst: 5, mathSecond: 5, mathCalc: 2, storyMessage: 2, storyEvidence: 2 };
 const OPS = ['+', '−', '×', '÷'];
 
 /* ---------- small utils ---------- */
@@ -1742,6 +1742,52 @@ function applyOp(op, x, y) {
 const OK_NUM = v => Number.isInteger(v) && v >= 0;
 
 /* ---------- math templates ---------- */
+// Levels 5 and 6: independent multi-step missions. Keep old template IDs and seeds stable.
+// Every new story describes a sequence of quantities, not just a larger multiplication fact.
+const CHALLENGE_TEMPLATES = [
+ {id:'B01', rev:1, adv:true, minTier:4, kind:'three steps', name:'Share, add, then multiply',
+  vars:['a','b','c','d'], s1:{op:'÷',x:'a',y:'b'}, s2:{op:'+',x:'R',y:'c'}, s3:{op:'×',x:'R2',y:'d',groups:'d'},
+  gen(t,r){const b=r(2,7), q=r(2,8), c=r(2,9), d=r(2,7);return {a:b*q,b,c,d};},
+  ctx:[{it:'stickers',ic:'⭐',bx:'✉️',grp:'envelopes',place:'a school fair'},{it:'seeds',ic:'🌱',bx:'🪴',grp:'pots',place:'a garden club'},{it:'tokens',ic:'🪙',bx:'📦',grp:'bags',place:'a game festival'}],
+  text:[,,,,c=>`At ${c.place}, {a} ${c.it} are [1:shared equally among {b} ${c.grp}]. [2:{c} more ${c.it} are put into every one of those ${c.grp}]. A visitor takes [3:{d} of the filled ${c.grp}]. How many ${c.it} does the visitor take?`],
+  lab:c=>[`${c.it} in one before adding`,`${c.it} in one after adding`,`${c.it} taken`],find:c=>[]},
+ {id:'B02',rev:1,adv:true,minTier:4,kind:'three steps',name:'Combine, share, then use some',vars:['a','b','c','d'],
+  s1:{op:'+',x:'a',y:'b'},s2:{op:'÷',x:'R',y:'c'},s3:{op:'−',x:'R2',y:'d'},
+  gen(t,r){const c=r(2,8), q=r(5,12), total=c*q,a=r(3,total-3);return {a,b:total-a,c,d:r(2,q-1)};},
+  ctx:[{it:'beads',ic:'🔵',bx:'🧺',grp:'artists',act:'uses'},{it:'postcards',ic:'💌',bx:'✉️',grp:'travelers',act:'mails'},{it:'cookies',ic:'🍪',bx:'📦',grp:'campers',act:'eats'}],
+  text:[,,,,c=>`Each of two boxes holds a different number of ${c.it}: {a} in the first and {b} in the second. [1:Both boxes are emptied into one pile]. [2:The pile is shared equally among {c} ${c.grp}]. One person [3:${c.act} {d} of their share]. How many ${c.it} does that person have left?`],
+  lab:c=>[`${c.it} in the pile`,`${c.it} per person`,`${c.it} left`],find:c=>[]},
+ {id:'B03',rev:1,adv:true,minTier:4,kind:'three steps with extra number',name:'Groups, take some, share (extra information)',vars:['a','b','c','d','e'],extra:'e',
+  s1:{op:'×',x:'a',y:'b',groups:'a'},s2:{op:'−',x:'R',y:'c'},s3:{op:'÷',x:'R2',y:'d'},
+  gen(t,r){const a=r(3,t===0?6:9),b=r(3,t===0?7:10),d=r(2,8),q=r(2,10),c=a*b-d*q;return c>1&&a*b<=(t===0?40:100)?{a,b,c,d,e:r(2,30)}:null;},
+  ctx:[{it:'books',ic:'📚',bx:'📦',grp:'boxes',dest:'classrooms',note:'The library has {e} windows.'},{it:'oranges',ic:'🍊',bx:'🧺',grp:'baskets',dest:'tables',note:'The market has {e} stalls.'},{it:'pencils',ic:'✏️',bx:'📦',grp:'packs',dest:'cups',note:'The room has {e} chairs.'}],
+  text:[,,,,c=>`[1:There are {a} ${c.grp} of ${c.it}, with {b} in every one]. ${c.note} [2:The team gives away {c} ${c.it}]. [3:All the remaining ${c.it} are divided equally among {d} ${c.dest}]. How many go to each?`],
+  lab:c=>[`${c.it} at first`,`${c.it} remaining`,`${c.it} per destination`],find:c=>[]},
+ {id:'B04',rev:1,adv:true,minTier:5,kind:'four steps',name:'Groups, use some, share, then add',vars:['a','b','c','d','e'],
+  s1:{op:'×',x:'a',y:'b',groups:'a'},s2:{op:'−',x:'R',y:'c'},s3:{op:'÷',x:'R2',y:'d'},s4:{op:'+',x:'R3',y:'e'},
+  gen(t,r){const a=r(3,t===0?6:9),b=r(3,t===0?7:10),d=r(2,8),q=r(2,10),c=a*b-d*q;return c>1&&a*b<=(t===0?40:100)?{a,b,c,d,e:r(2,15)}:null;},
+  ctx:[{it:'crayons',ic:'🖍️',bx:'📦',grp:'packs',dest:'cups',one:'the blue cup'},{it:'apples',ic:'🍎',bx:'🧺',grp:'baskets',dest:'bowls',one:'the red bowl'},{it:'toy cars',ic:'🚗',bx:'📦',grp:'boxes',dest:'bins',one:'the green bin'}],
+  text:[,,,,,c=>`[1:A delivery has {a} ${c.grp} with {b} ${c.it} in each]. [2:The team gives away {c} ${c.it}]. [3:They share the rest equally among {d} ${c.dest}]. Later [4:they put {e} extra ${c.it} into ${c.one}]. How many ${c.it} are in ${c.one} now?`],
+  lab:c=>[`${c.it} delivered`,`${c.it} left`,`${c.it} in each`,`${c.it} in ${c.one}`],find:c=>[]},
+ {id:'B05',rev:1,adv:true,minTier:5,kind:'four steps',name:'Share, add, pack, then use some',vars:['a','b','c','d','e'],
+  s1:{op:'÷',x:'a',y:'b'},s2:{op:'+',x:'R',y:'c'},s3:{op:'×',x:'R2',y:'d',groups:'d'},s4:{op:'−',x:'R3',y:'e'},
+  gen(t,r){const b=r(3,9),q=r(2,8),c=r(2,10),d=r(2,b),total=(q+c)*d;return total<=100?{a:b*q,b,c,d,e:r(2,total-2)}:null;},
+  ctx:[{it:'beads',ic:'🔵',bx:'🧺',grp:'bags',act:'uses'},{it:'stickers',ic:'⭐',bx:'✉️',grp:'envelopes',act:'gives away'},{it:'snacks',ic:'🍎',bx:'🎒',grp:'packs',act:'eats'}],
+  text:[,,,,,c=>`[1:{a} ${c.it} are shared equally among {b} ${c.grp}]. [2:{c} more ${c.it} are added to every one]. A visitor [3:takes {d} of these ${c.grp}]. On the way home the visitor [4:${c.act} {e} of the ${c.it}]. How many does the visitor have left?`],
+  lab:c=>[`${c.it} per container at first`,`${c.it} per container now`,`${c.it} taken`,`${c.it} left`],find:c=>[]},
+ {id:'B06',rev:1,adv:true,minTier:5,kind:'four steps',name:'Combine, share, multiply, then use some',vars:['a','b','c','d','e'],
+  s1:{op:'+',x:'a',y:'b'},s2:{op:'÷',x:'R',y:'c'},s3:{op:'×',x:'R2',y:'d',groups:'d'},s4:{op:'−',x:'R3',y:'e'},
+  gen(t,r){const easy=t===0&&r(0,2)===0,c=easy?7:r(3,9),q=easy?5:r(3,12),d=easy?4:r(2,c),total=c*q,a=r(2,total-2);return total<=(t===0?40:100)?{a,b:total-a,c,d,e:r(2,q*d-2)}:null;},
+  ctx:[{it:'postcards',ic:'💌',bx:'✉️',grp:'bundles',act:'mails'},{it:'cookies',ic:'🍪',bx:'📦',grp:'boxes',act:'eats'},{it:'tickets',ic:'🎟️',bx:'✉️',grp:'envelopes',act:'uses'}],
+  text:[,,,,,c=>`[1:A shop combines {a} ${c.it} from one shelf with {b} from another]. [2:The shop makes {c} equal ${c.grp} from all of them]. A customer [3:buys {d} of the ${c.grp}]. The customer then [4:${c.act} {e} ${c.it}]. How many are left?`],
+  lab:c=>[`${c.it} in all`,`${c.it} per container`,`${c.it} bought`,`${c.it} left`],find:c=>[]}
+];
+// B01 and B05 require enough original containers for the visitor to take.
+const b01Gen = CHALLENGE_TEMPLATES[0].gen;
+CHALLENGE_TEMPLATES[0].gen = (t,r) => {const p=b01Gen(t,r);return p.d<=p.b?p:null;};
+for(const t of MATH_TEMPLATES.filter(t=>t.adv)) {t.text[4]=t.text[3]; if(t.s3)t.text[5]=t.text[3];}
+for(const t of CHALLENGE_TEMPLATES) {if(t.minTier===4)t.text[5]=t.text[4]; MATH_TEMPLATES.push(t);}
+
 const TEMPLATE_BY_ID = {}; MATH_TEMPLATES.forEach(t => TEMPLATE_BY_ID[t.id] = t);
 const CASE_BY_ID = {}; STORY_CASES.forEach(c => CASE_BY_ID[c.id] = c);
 
@@ -1751,10 +1797,13 @@ function solve(tpl, p) {
   let R2 = null;
   let F = applyOp(tpl.s2.op, val(tpl.s2.x), val(tpl.s2.y));
   if (tpl.s3) { R2 = F; F = applyOp(tpl.s3.op, val(tpl.s3.x, R2), val(tpl.s3.y, R2)); }
+  if (tpl.s4) { const R3 = F; const v = k => k === 'R3' ? R3 : val(k,R2); F = applyOp(tpl.s4.op,v(tpl.s4.x),v(tpl.s4.y)); return {R,R2,R3,F}; }
   return { R, R2, F };
 }
 function tplVars(tpl) { return tpl.vars || ['a', 'b', 'c']; }
-function nSteps(tpl) { return tpl.s3 ? 3 : 2; }
+function nSteps(tpl) { return tpl.s4 ? 4 : tpl.s3 ? 3 : 2; }
+const resultKey = i => i === 1 ? "R" : "R" + i;
+const stepRange = n => Array.from({length:n}, (_,i)=>i+1);
 
 // Returns null when the variant is fine, else a reason string.
 function validateParams(tpl, p, numTier) {
@@ -1763,7 +1812,8 @@ function validateParams(tpl, p, numTier) {
   const ins = names.map(k => p[k]);
   if (!ins.every(n => Number.isInteger(n) && n > 0)) return 'non-positive input';
   if (new Set(ins).size !== ins.length) return 'repeated input numbers';
-  const { R, R2, F } = solve(tpl, p);
+  const { R, R2, R3, F } = solve(tpl, p);
+  if (tpl.s4 && (!OK_NUM(R3) || R3 === 0 || R3 > 100 || ins.includes(R3) || [R,R2,F].includes(R3))) return 'invalid third result';
   if (!OK_NUM(R) || !OK_NUM(F) || (tpl.s3 && !OK_NUM(R2))) return 'negative or inexact result';
   if (R === 0 || F === 0 || R2 === 0) return 'zero result';
   const cap = numTier === 0 ? 40 : 100;
@@ -1772,7 +1822,7 @@ function validateParams(tpl, p, numTier) {
   if (R2 != null && (ins.includes(R2) || R2 === R)) return 'second result equals an earlier number';
   if (ins.includes(F) || F === R || F === R2) return 'final equals an earlier number';
   const vars = {}; names.forEach(k => vars[k] = p[k]);
-  if (tpl.adv) return validateAdvPaths(tpl, vars, R, R2, F);
+  if (tpl.adv) return validateAdvPaths(tpl, vars, R, R2, F, R3);
   const isCorrect1 = (x, op, y) => op === tpl.s1.op && ((x === tpl.s1.x && y === tpl.s1.y) || ((op === '+' || op === '×') && x === tpl.s1.y && y === tpl.s1.x));
   // one-step coincidences
   for (const x of names) for (const y of names) if (x !== y) for (const op of OPS) {
@@ -1809,20 +1859,20 @@ function validateParams(tpl, p, numTier) {
 // Level-4 check: every plausible slip (wrong operation at one step, a wrong number or the extra number at one
 // step, or a skipped step) must give a different answer from the correct plan, and no slip may reproduce the
 // correct intermediate result of the step it changes.
-function validateAdvPaths(tpl, vars, R, R2, F) {
-  const steps = [tpl.s1, tpl.s2].concat(tpl.s3 ? [tpl.s3] : []);
+function validateAdvPaths(tpl, vars, R, R2, F, R3) {
+  const steps = stepRange(nSteps(tpl)).map(i=>tpl["s"+i]);
   const run = plan => {
     const env = Object.assign({}, vars); const out = [];
     for (let i = 0; i < plan.length; i++) {
       const st = plan[i]; const r = applyOp(st.op, env[st.x], env[st.y]);
       if (!OK_NUM(r) || r > 100) return null;
-      env[i === 0 ? 'R' : 'R2'] = r; out.push(r);
+      env[resultKey(i+1)] = r; out.push(r);
     }
     return out;
   };
-  const correct = [R].concat(tpl.s3 ? [R2, F] : [F]);
+  const correct = tpl.s4 ? [R,R2,R3,F] : [R].concat(tpl.s3 ? [R2, F] : [F]);
   for (let i = 0; i < steps.length; i++) {
-    const cands = Object.keys(vars).concat(i >= 1 ? ['R'] : []).concat(i >= 2 ? ['R2'] : []);
+    const cands = Object.keys(vars).concat(stepRange(i).map(resultKey));
     const c = steps[i];
     for (const op of OPS) for (const x of cands) for (const y of cands) {
       if (x === y) continue;
@@ -1853,7 +1903,7 @@ function isIdentityPath(tpl, x, op, y, z, op2, order) {
 }
 function genMathParams(tpl, numTier, seed) {
   const rnd = mulberry32(seed); const R = rngInt(rnd);
-  for (let i = 0; i < 400; i++) {
+  for (let i = 0; i < (tpl.minTier ? 2000 : 400); i++) {
     const p = tpl.gen(numTier, R);
     if (p && !validateParams(tpl, p, numTier)) return p;
   }
@@ -1868,7 +1918,7 @@ function parseText(str) {
   while (i < str.length) {
     const ch = str[i];
     if (ch === '{') { flush(); const j = str.indexOf('}', i); cur.push({ n: str.slice(i + 1, j) }); i = j + 1; continue; }
-    if (ch === '[' && /[123]:/.test(str.slice(i + 1, i + 3))) { flush(); const node = { k: +str[i + 1], parts: [] }; cur.push(node); stack.push(cur); cur = node.parts; i += 3; continue; }
+    if (ch === '[' && /[1234]:/.test(str.slice(i + 1, i + 3))) { flush(); const node = { k: +str[i + 1], parts: [] }; cur.push(node); stack.push(cur); cur = node.parts; i += 3; continue; }
     if (ch === ']' && stack.length) { flush(); cur = stack.pop(); i++; continue; }
     buf += ch; i++;
   }
@@ -1883,8 +1933,8 @@ function buildMathQuestion(tplId, ctxIndex, setupTier, numTier, seed) {
   const p = genMathParams(tpl, numTier, seed); if (!p) return null;
   const ctx = tpl.ctx[ctxIndex % tpl.ctx.length];
   const parts = parseText(tpl.text[setupTier](ctx));
-  const { R, R2, F } = solve(tpl, p);
-  return { tplId, rev: tpl.rev, ctxIndex, setupTier, numTier, seed, params: p, R, R2, F, text: partsToString(parts, p) };
+  const { R, R2, R3, F } = solve(tpl, p);
+  return { tplId, rev: tpl.rev, ctxIndex, setupTier, numTier, seed, params: p, R, R2, ...(tpl.s4?{R3}:{}), F, text: partsToString(parts, p) };
 }
 function mathView(q0) { // derived, not stored
   const q = q0.m || q0;
@@ -1897,9 +1947,9 @@ function mathView(q0) { // derived, not stored
 function stepSpec(q0, step) {
   const q = q0.m || q0;
   const tpl = TEMPLATE_BY_ID[q.tplId]; const s = tpl['s' + step];
-  const val = k => k === 'R' ? q.R : k === 'R2' ? q.R2 : q.params[k];
+  const val = k => /^R[23]?$/.test(k) ? q[k] : q.params[k];
   const n = nSteps(tpl);
-  return { op: s.op, x: s.x, y: s.y, xv: val(s.x), yv: val(s.y), groups: s.groups, result: step === 1 ? q.R : (step === n ? q.F : q.R2) };
+  return { op: s.op, x: s.x, y: s.y, xv: val(s.x), yv: val(s.y), groups: s.groups, result: step === n ? q.F : q[resultKey(step)] };
 }
 // Diagnose a plan attempt. plan = {x:'a'|'b'|'c'|'R', y:..., op}
 function checkPlan(q0, step, plan) {
@@ -1916,18 +1966,18 @@ function checkPlan(q0, step, plan) {
   if (tpl.extra && (plan.x === tpl.extra || plan.y === tpl.extra)) return { ok: false, code: 'used-extra-number' };
   if (step === 1) {
     const s1v = [tpl.s1.x, tpl.s1.y];
-    const later = [tpl.s2.x, tpl.s2.y].concat(tpl.s3 ? [tpl.s3.x, tpl.s3.y] : []).filter(k => k !== 'R' && k !== 'R2' && !s1v.includes(k));
+    const later = stepRange(nSteps(tpl)).slice(1).flatMap(i=>[tpl['s'+i].x,tpl['s'+i].y]).filter(k=>!/^R[23]?$/.test(k)&&!s1v.includes(k));
     if (later.includes(plan.x) || later.includes(plan.y)) return { ok: false, code: 'skip-step' };
     return { ok: false, code: 'wrong-numbers' };
   }
-  const prev = step === 2 ? 'R' : 'R2';
-  if (plan.x !== prev && plan.y !== prev) return { ok: false, code: step === 2 ? 'first-result-not-used' : 'second-result-not-used' };
+  const prev = resultKey(step-1);
+  if (plan.x !== prev && plan.y !== prev) return { ok: false, code: step === 2 ? 'first-result-not-used' : step===3?'second-result-not-used':'third-result-not-used' };
   return { ok: false, code: 'wrong-numbers' };
 }
 function s2Other(tpl) { return tpl.s2.x === 'R' ? tpl.s2.y : tpl.s2.x; }
 function planText(q0, plan) {
   const q = q0.m || q0;
-  const v = k => k === 'R' ? q.R : k === 'R2' ? q.R2 : q.params[k];
+  const v = k => /^R[23]?$/.test(k) ? q[k] : q.params[k];
   return `${v(plan.x)} ${plan.op} ${v(plan.y)}`;
 }
 
@@ -2129,12 +2179,13 @@ function selectMath() {
   why = recentMisses(target) > 0 ? `targets ${SKILL_NAME[target].toLowerCase()} (recent misses)` : `rotation: ${SKILL_NAME[target].toLowerCase()}`;
   if (target !== 'mathCalc' && recentMisses(target) > 0) why += '; arithmetic kept easy';
   const recent = S.recent.math;
-  let pool = MATH_TEMPLATES.filter(t => !isExcluded('math', t.id) && (setupTier === 3) === !!t.adv);
-  if (!pool.length) { pool = MATH_TEMPLATES.filter(t => !isExcluded('math', t.id) && !t.adv); if (setupTier === 3) { setupTier = 2; why += '; no level-4 templates available'; } }
+  let pool = MATH_TEMPLATES.filter(t => !isExcluded('math', t.id) && !!t.text[setupTier] && (setupTier >= 3) === !!t.adv);
+  while (!pool.length && setupTier>0) { setupTier--; pool=MATH_TEMPLATES.filter(t=>!isExcluded('math',t.id)&&!!t.text[setupTier]&&(setupTier>=3)===!!t.adv); why+='; using available lower level'; }
   if (!pool.length) return null;
   // Cycle through underused templates first, but don't stop at one exhausted template.
-  const candidates = pool.map(t => ({id:t.id, ctxAvoid:S.events.filter(e => e.game === 'math' && e.content === t.id).map(e => e.ctxIndex).pop() ?? -1, count:usageCount('math', t.id), recent:recent.slice(-3).includes(t.id), tie:Math.random()}));
-  candidates.sort((a,b) => Number(a.recent)-Number(b.recent) || a.count-b.count || a.tie-b.tie);
+  const preferLong = setupTier >= 4 && S.turns.math % 3 !== 0;
+  const candidates = pool.map(t => ({long: nSteps(t) >= (setupTier===5?4:3),id:t.id, ctxAvoid:S.events.filter(e => e.game === 'math' && e.content === t.id).map(e => e.ctxIndex).pop() ?? -1, count:usageCount('math', t.id), recent:recent.slice(-3).includes(t.id), tie:Math.random()}));
+  candidates.sort((a,b) => (setupTier>=4 ? Number(b.long===preferLong)-Number(a.long===preferLong) : 0) || Number(a.recent)-Number(b.recent) || a.count-b.count || a.tie-b.tie);
   const m = findFreshMath(candidates, setupTier, numTier, seen, seenNums);
   return m ? { m, target, followupOf: null, reason: why } : null;
 }
@@ -2180,7 +2231,7 @@ function newMathQuestion() {
   for (const k of GAME_SKILLS.math) sub[k].extra = S.skills[k].extra;
   return {
     id, game: 'math', content: m.tplId, rev: m.rev, ts: Date.now(), target: sel.target, reason: sel.reason, followupOf: sel.followupOf,
-    m, R: m.R, R2: m.R2, F: m.F, planFirst: {}, sub, phase: m.setupTier === 0 ? 'find' : 'plan', step: 1, draft: m.setupTier === 0 ? null : { x: null, y: null, op: null, fixed: false }, entry: '', fb: null, plan: { 1: null, 2: null }, calc: { 1: null, 2: null }, calcFirst: { 1: null, 2: null },
+    m, R: m.R, R2: m.R2, ...(m.R3!=null?{R3:m.R3}:{}), F: m.F, planFirst: {}, decisions: {}, sub, phase: m.setupTier === 0 ? 'find' : 'plan', step: 1, draft: m.setupTier === 0 ? null : { x: null, y: null, op: null, fixed: false }, entry: '', fb: null, plan: { 1: null, 2: null }, calc: { 1: null, 2: null }, calcFirst: { 1: null, 2: null },
     repair: null, hint: { 1: false, 2: false, c1: false, c2: false }, calcHelped: { 1: false, 2: false }, findDone: false, log: []
   };
 }
@@ -2413,10 +2464,10 @@ async function connectDisk(reuse = false) {
     await attachDisk(dir, true);
     persist();
     if (Durable.running) await Durable.running;
-    if (Durable.status === 'saved') ui.importMsg = {good:true,text:'Automatic disk saving is enabled. Keep this folder for future versions.'};
+    if (Durable.status === 'saved') {ui.importMsg = {good:true,text:'Automatic disk saving is enabled. Keep this folder for future versions.'};if(ui.view==='home')ui.notice='Progress restored. Automatic saving is on.';}
   } catch (e) {
     if (e.name !== 'AbortError') { setDiskStatus('error', String(e.message || e)); ui.importMsg = {good:false,text:Durable.message}; }
-  } finally { Durable.busy = false; render(); }
+  } finally { Durable.busy = false; if(ui.view==='home'&&ui.importMsg&&!ui.importMsg.good)ui.notice=ui.importMsg.text; render(); }
 }
 function saveStatusText() {
   if (Durable.status === 'saved') return '✓ Progress saved to disk';
@@ -2432,7 +2483,7 @@ function diskControls() {
     h('p',null,saveStatusNode()), Durable.message ? h('p',{class:'tiny muted'},Durable.message):null,
     h('div',{class:'row'}, h('button',{class:'btn',k:'linkdisk',onclick:()=>connectDisk(false)},Durable.dir?'Choose a different folder':'Set up automatic saving'),
       Durable.dir && Durable.status !== 'saved' ? h('button',{class:'btn alt',k:'reconnectdisk',onclick:()=>connectDisk(true)},'Reconnect saved folder'):null),
-    h('p',{class:'tiny muted'},'Future upgrades: close the old game and replace the HTML with the new version at the same filename and location. Progress loads automatically if Chrome retains permission. If needed, reconnect to this same folder; no manual export/import is required. Keep a separate manual backup occasionally. Do not run two copies at the same time.'));
+    h('p',{class:'tiny muted'},'Future upgrades: close the old game and open the new HTML file, even if its name changed. Progress loads automatically if Chrome retains permission. If needed, use Restore / connect my progress on the home screen and choose this same folder; no manual export/import is required. Keep a separate manual backup occasionally. Do not run two copies at the same time.'));
 }
 /* Strict-ish validation: keep only known fields with the right types. */
 function vNum(x, d = 0) { return (typeof x === 'number' && isFinite(x)) ? x : d; }
@@ -2517,7 +2568,7 @@ function checkResumable() {
     if (typeof a.target !== 'number' || typeof a.done !== 'number') { S.active[g] = null; notes.push(g); return; }
     const q = a.q; if (!q) return;
     let ok = vObj(q) && vObj(q.sub) && typeof q.id === 'string' && typeof q.phase === 'string';
-    if (ok && g === 'math') { const t = TEMPLATE_BY_ID[q.content]; ok = !!t && vObj(q.m) && q.m.rev === t.rev && t.ctx[q.m.ctxIndex] != null && t.text[q.m.setupTier] != null; if (ok) { const m2 = buildMathQuestion(q.content, q.m.ctxIndex, q.m.setupTier, q.m.numTier, q.m.seed); ok = !!m2 && m2.R === q.m.R && m2.F === q.m.F && (m2.R2 == null || m2.R2 === q.R2); } }
+    if (ok && g === 'math') { const t = TEMPLATE_BY_ID[q.content]; ok = !!t && vObj(q.m) && q.m.rev === t.rev && t.ctx[q.m.ctxIndex] != null && t.text[q.m.setupTier] != null; if (ok) { const m2 = buildMathQuestion(q.content, q.m.ctxIndex, q.m.setupTier, q.m.numTier, q.m.seed); ok = !!m2 && m2.R === q.m.R && m2.F === q.m.F && (m2.R2 == null || m2.R2 === q.R2) && (m2.R3 == null || m2.R3 === q.R3); } }
     if (ok && g === 'story') { const c = CASE_BY_ID[q.content]; ok = !!c && (q.pins || []).every(id => c.lines[id]) && (!q.theory || theoryById(c, q.theory)); }
     if (ok && isExcluded(g, q.content)) ok = false;
     if (!ok) {
@@ -3570,7 +3621,7 @@ function viewHome() {
       h('button', { class: 'funbtn', k: 'gopass', onclick: () => openMyFlags() }, h('span', { class: 'big' }, '🏳️'), 'My Flags', h('span', { class: 'tiny' }, `🏳️ ${Object.keys(R().flags).length} flags`)),
       h('button', { class: 'funbtn', k: 'gocamp', onclick: () => { ui.view = 'camp'; render(); } }, h('span', { class: 'big' }, '🏕️'), 'My Camp', h('span', { class: 'campmini', 'aria-hidden': 'true' }, R().camp.filter(Boolean).slice(0, 6).map(id => SHOP_BY_ID[id].icon).join('') || '…'))),
     h('div', { class: 'spread', style: 'margin-top:24px' },
-      h('div', null, saveStatusNode(), Durable.status !== 'saved' && Durable.status !== 'saving' ? h('button', {class:'btn alt small', k:'disksetuphome', onclick:()=>{ui.view='parents';ui.ptab='save';render();}}, '💾 Set up / reconnect autosave') : null, isPlayerSync() ? h('div', { class: 'tiny muted', style: 'margin-top:6px' }, syncStatusText()) : null),
+      h('div', null, saveStatusNode(), Durable.status !== 'saved' && Durable.status !== 'saving' ? h('button', {class:'btn alt small', k:'disksetuphome', onclick:()=>connectDisk(!!Durable.dir)}, '💾 Restore / connect my progress') : null, isPlayerSync() ? h('div', { class: 'tiny muted', style: 'margin-top:6px' }, syncStatusText()) : null),
       h('div', { class: 'row' },
         Save.status !== 'on' ? h('button', { class: 'btn small orange', onclick: doExport }, '💾 Save Progress') : null,
         h('button', { class: 'btn alt small', k: 'grownups', onclick: () => { ui.view = 'parents'; render(); } }, 'Grown-ups')))
@@ -3609,7 +3660,8 @@ function topBar(g) {
 
 /* ---------------- SUPPLY RUN ---------------- */
 function MQ() { return S.active.math && S.active.math.q; }
-const mval = (q, k) => k === 'R' ? q.R : k === 'R2' ? q.R2 : q.m.params[k];
+const mval = (q, k) => /^R[23]?$/.test(k) ? q[k] : q.m.params[k];
+const independentMath = q => q.m.setupTier >= 4;
 const qSteps = q => nSteps(TEMPLATE_BY_ID[q.content]);
 const lastLab = v => v.lab[v.lab.length - 1];
 function textNode(parts, p, hlStep) {
@@ -3729,6 +3781,8 @@ function viewMath() {
   else if (rep && rep.kind === 'setup') scene = opScene(q, rep.step, 'repairSetup');
   else if (rep && rep.kind === 'calc') scene = opScene(q, rep.step, 'repairCalc');
   else if (q.phase === 'calc' && (q.hint['c' + q.step])) scene = opScene(q, q.step, 'hint');
+  else if (independentMath(q) && q.phase==='plan' && q.hint[q.step]) scene=opScene(q,q.step,'before');
+  else if (independentMath(q)) scene = h('div',{class:'tip'},'🧠 Challenge mission: make your own plan. Pictures are available if you need a hint.');
   else if (q.step > 1 && q.calc[q.step - 1] != null && q.phase !== 'calc') scene = opScene(q, q.step - 1, 'after');
   else scene = opScene(q, q.step, 'before');
   const left = h('div', null,
@@ -3752,10 +3806,10 @@ function planBoard(q, v) {
     const opv = pl ? pl.op : d && d.op ? d.op : '?';
     const ans = q.calc[step] != null ? String(q.calc[step]) : (isCur && q.phase === 'calc' ? (q.entry || '…') : '?');
     const kids = [h('span', { class: 'lbl' }, `Step ${step}`), slot('x', 'x'), h('span', { class: 'box' + (opv !== '?' ? ' filled' : '') }, opv), slot('y', 'y'), '=', h('span', { class: 'box ans' + (q.calc[step] != null ? ' filled' : '') }, ans)];
-    if (q.calc[step] != null) kids.push(h('span', { class: 'steplab' }, `✓ ${q.calc[step]} ${v.lab[step - 1]}`));
+    if (q.calc[step] != null) kids.push(h('span', { class: 'steplab' }, independentMath(q)&&q.phase!=='done' ? `✓ ${q.calc[step]}` : `✓ ${q.calc[step]} ${v.lab[step - 1]}`));
     return h('div', { class: 'step' + (isCur ? ' cur' : '') + (q.calc[step] != null ? ' done' : '') }, kids);
   };
-  const rows = []; for (let i = 1; i <= qSteps(q); i++) rows.push(row(i));
+  const rows = []; for (let i = 1; i <= (independentMath(q) && q.phase!=="done" ? q.step : qSteps(q)); i++) rows.push(row(i));
   return h('div', { class: 'plan', 'aria-label': 'Your plan' }, h('h3', { style: 'margin:0 0 4px' }, '🗺️ Your plan'), rows);
 }
 function numPad(onSubmit, value, label) {
@@ -3776,7 +3830,7 @@ function actionPanelMath(q, v) {
   if (rep && rep.kind === 'setup') {
     const s = stepSpec(q, rep.step);
     let body;
-    if (rep.stage === 'scene') body = [h('p', null, rep.step === 1 ? 'Look closely at the supplies first.' : `You have ${q.R} ${v.lab[0]}. Look at what happens next.`), sceneActionButton(q)];
+    if (rep.stage === 'scene') body = [h('p', null, rep.step === 1 ? 'Look closely at the supplies first.' : `You have ${q.calc[rep.step-1]} ${v.lab[rep.step-2]}. Look at what happens next.`), sceneActionButton(q)];
     else if (rep.stage === 'choose') body = [h('p', null, rep.level >= 2 ? 'Read the yellow words. Which plan matches them?' : `Which plan shows what ${rep.step === 1 ? 'we need to find first' : 'happens next'}?`), h('div', { class: 'choices' }, setupOptions(q, rep.step, rep.level).map((p, i) => h('button', { class: 'choice', k: 'opt' + i, auto: i === 0, onclick: () => mChooseSetup(p) }, meaningLabel(q, p))))];
     else body = [h('p', null, 'Here is the plan for this step:'), h('div', { class: 'choice glow', style: 'cursor:default' }, meaningLabel(q, { x: s.x, y: s.y, op: s.op })), h('p', { class: 'tiny muted' }, `This finds the ${v.lab[rep.step - 1]}.`), h('button', { class: 'btn', k: 'useplan', auto: true, onclick: () => mChooseSetup({ x: s.x, y: s.y, op: s.op }) }, 'Use this plan')];
     return h('div', { class: 'panel' }, h('h3', null, `🔧 Fix Step ${rep.step}`), feedbackNode(q), body);
@@ -3795,14 +3849,19 @@ function actionPanelMath(q, v) {
       h('div', { class: 'choices' }, seededOrder(v.find.map((f, i) => ({ f, i })), q.id + 'find').map((o, j) => h('button', { class: 'choice', k: 'find' + o.i, auto: j === 0, onclick: () => mPickFind(o.i) }, o.f[0]))),
       h('div', { class: 'row' }, hintButton(mHint, q.hint[1])));
   }
+  if (q.phase === 'decide') {
+    return h('div',{class:'panel'},h('h3',null,'Is your mission solved?'),h('p',null,`You worked out ${q.calc[q.step]}. Does that answer the question, or do you need another calculation?`),feedbackNode(q),
+      h('div',{class:'choices'},h('button',{class:'choice',k:'anotherstep',onclick:()=>mDecide(false)},'➕ I need another step'),h('button',{class:'choice',k:'finishplan',onclick:()=>mDecide(true)},'✓ This is my final answer')),
+      h('div',{class:'row'},hintButton(mHint,q.hint['d'+q.step])));
+  }
   if (q.phase === 'plan') {
     const d = q.draft; const step = q.step;
-    const chipVars = v.order.slice(); if (step === 2) chipVars.unshift('R'); if (step === 3) chipVars.unshift('R2', 'R');
+    const chipVars = [...new Set(v.order)]; chipVars.unshift(...stepRange(step-1).reverse().map(resultKey));
     const val = k => mval(q, k);
-    const chips = d.fixed ? null : h('div', null, h('div', { class: 'tiny muted' }, 'Tap two numbers:'), h('div', { class: 'chips' }, chipVars.map((k, i) => h('button', { class: 'chip', k: 'chip' + k, auto: i === 0 && !d.x, disabled: d.x === k || d.y === k || (d.x && d.y), onclick: () => mChip(k) }, String(val(k)), k === 'R' ? h('small', null, 'Step 1 answer') : k === 'R2' ? h('small', null, 'Step 2 answer') : null))));
+    const chips = d.fixed ? null : h('div', null, h('div', { class: 'tiny muted' }, 'Tap two numbers:'), h('div', { class: 'chips' }, chipVars.map((k, i) => h('button', { class: 'chip', k: 'chip' + k, auto: i === 0 && !d.x, disabled: d.x === k || d.y === k || (d.x && d.y), onclick: () => mChip(k) }, String(val(k)), k === 'R' ? h('small', null, 'Step 1 answer') : k === 'R2' ? h('small', null, 'Step 2 answer') : k === 'R3' ? h('small',null,'Step 3 answer') : null))));
     const ops = h('div', null, h('div', { class: 'tiny muted' }, d.fixed ? `${val(d.x)} ? ${val(d.y)} — pick the operation:` : 'Pick the operation:'), h('div', { class: 'ops' }, OPS.map((o, i) => h('button', { class: 'op', k: 'op' + o, auto: d.fixed && i === 0, 'aria-pressed': d.op === o ? 'true' : 'false', 'aria-label': { '+': 'plus', '−': 'minus', '×': 'times', '÷': 'divided by' }[o], onclick: () => mOp(o) }, o))));
     const ready = d.x && d.y && d.op;
-    const title = step === 1 ? (q.findPick ? `Find the ${q.findPick}` : 'Build Step 1 of your plan') : `Step ${step}: use your ${step === 2 ? q.R : q.R2} ${v.lab[step - 2]}`;
+    const title = independentMath(q) ? (step===1?'What calculation should you do first?':'What calculation should you do next?') : step === 1 ? (q.findPick ? `Find the ${q.findPick}` : 'Build Step 1 of your plan') : `Step ${step}: use your ${step === 2 ? q.R : q.R2} ${v.lab[step - 2]}`;
     return h('div', { class: 'panel' }, h('h3', null, title), tipM(q), feedbackNode(q), chips, ops,
       h('div', { class: 'row' }, h('button', { class: 'btn', k: 'checkplan', disabled: !ready, auto: ready, onclick: mCheckPlan }, 'Check plan ✓'), hintButton(mHint, q.hint[step])));
   }
@@ -3842,7 +3901,7 @@ function nextQuestion(g) {
 
 /* ---- math actions ---- */
 function initDraft(q) {
-  const tpl = TEMPLATE_BY_ID[q.content]; const s = q.step === 1 ? tpl.s1 : tpl.s2;
+  const tpl = TEMPLATE_BY_ID[q.content]; const s = tpl['s'+q.step];
   q.draft = (q.m.setupTier === 0) ? { x: s.x, y: s.y, op: null, fixed: true } : { x: null, y: null, op: null, fixed: false };
 }
 function mPickFind(i) {
@@ -3944,23 +4003,35 @@ function calcRepairDone(q, step) {
 function afterCalcOk(q, step) {
   const s = stepSpec(q, step); const v = mathView(q);
   q.calc[step] = s.result; q.entry = '';
+  if (independentMath(q)) {q.phase='decide';q.fb={good:true,text:'Correct calculation! Read the question again.'};say(q.fb.text);return;}
   if (step < qSteps(q)) {
     q.step = step + 1; q.phase = 'plan'; initDraft(q); q.fb = { good: true, text: `Done! ${s.result} ${v.lab[step - 1]}.` }; say(q.fb.text);
   } else completeMath(q);
 }
+function mDecide(finish) {
+  const q=MQ(); if(!q||q.phase!=='decide')return;
+  const isFinal=q.step===qSteps(q), ok=finish===isFinal;
+  q.decisions=q.decisions||{};
+  if(!q.decisions[q.step])q.decisions[q.step]={step:q.step,got:finish?'finish':'continue',expected:isFinal?'finish':'continue',ok,helped:!!q.hint['d'+q.step],code:ok?null:'step-count'};
+  if(!ok){q.sub.mathSecond.repairStarted=true;q.sub.mathSecond.scaffold=Math.max(q.sub.mathSecond.scaffold,1);q.fb={good:false,text:isFinal?'Read the last question again. Your number already answers it.':'Read the last question again. There is still something to work out.'};say(q.fb.text);commit();return;}
+  if(!q.decisions[q.step].ok)q.sub.mathSecond.repaired=true;
+  if(isFinal)completeMath(q);
+  else {q.step++;q.phase='plan';initDraft(q);q.fb=null;}
+  commit();
+}
 function completeMath(q) {
   const sub = q.sub.mathCalc;
-  const later = [2, 3].map(i => q.planFirst && q.planFirst[i]).filter(Boolean);
+  const later = stepRange(qSteps(q)).slice(1).map(i => q.planFirst && q.planFirst[i]).filter(Boolean).concat(Object.values(q.decisions||{}));
   if (later.length) {
     const ss = q.sub.mathSecond; const un = later.filter(e => !e.helped); const useL = un.length ? un : later; const missL = useL.find(e => !e.ok);
-    ss.first = { got: useL.map(e => `step ${e.step}: ${e.got}`).join('; '), expected: useL.map(e => e.expected).join('; '), ok: !missL, helped: !un.length, steps: later };
+    ss.first = { got: useL.map(e => `step ${e.step}: ${e.got}`).join('; '), expected: useL.map(e => e.expected).join('; '), ok: !missL, helped: missL ? false : later.some(e=>e.helped), steps: later };
     ss.code = missL ? missL.code : null;
   }
-  const entries = [1, 2, 3].map(i => q.calcFirst[i]).filter(Boolean);
+  const entries = stepRange(qSteps(q)).map(i => q.calcFirst[i]).filter(Boolean);
   const unhelped = entries.filter(e => !e.helped);
   const use = unhelped.length ? unhelped : entries;
   const miss = use.find(e => !e.ok);
-  sub.first = { got: use.map(e => e.got).join(', '), expected: use.map(e => e.expected).join(', '), ok: !miss, helped: !unhelped.length, steps: entries };
+  sub.first = { got: use.map(e => e.got).join(', '), expected: use.map(e => e.expected).join(', '), ok: !miss, helped: miss ? false : entries.some(e=>e.helped), steps: entries };
   sub.code = miss ? miss.code : null;
   q.phase = 'done'; q.fb = null;
   finishQuestion('math', q);
@@ -3980,7 +4051,8 @@ function finishQuestion(g, q) {
 }
 function mHint() {
   const q = MQ();
-  if (q.phase === 'calc') { q.hint['c' + q.step] = true; q.fb = { good: true, text: 'Look at the picture. It shows the groups.' }; }
+  if (q.phase === 'decide') {q.hint['d'+q.step]=true;q.fb={good:true,text:q.step===qSteps(q)?'Your calculation answers the question. Choose final answer.':'There is another quantity to find. Choose another step.'};}
+  else if (q.phase === 'calc') { q.hint['c' + q.step] = true; q.fb = { good: true, text: 'Look at the picture. It shows the groups.' }; }
   else { if (q.step === 1 && !q.sub.mathFirst.first) q.sub.mathFirst.helped = true; q.hint[q.step] = true; q.fb = { good: true, text: 'Read the yellow words. They tell you what happens.' }; }
   say(q.fb.text); commit();
 }
@@ -4346,11 +4418,11 @@ function parentsContent() {
   return h('div', null,
     h('p', { class: 'muted' }, 'Every Supply Run template with a sample at each level, and every Story Detective case with its accepted answers. Use this to read the content before your child sees it.'),
     h('h2', null, 'Supply Run templates'),
-    MATH_TEMPLATES.map(t => h('details', null, h('summary', null, `${t.id} · ${t.name} (${[t.s1, t.s2, t.s3].filter(Boolean).map(x => x.op).join(' then ')})${t.adv ? ' · level 4' : ''}`),
-      [0, 1, 2].map(i => { const st = t.adv ? 3 : i, nt = i; const q = buildMathQuestion(t.id, i % t.ctx.length, st, nt, 1000 + i); if (!q) return h('div', { class: 'ex' }, 'No valid sample at this level.'); const v = mathView(q);
+    MATH_TEMPLATES.map(t => h('details', null, h('summary', null, `${t.id} · ${t.name} (${[t.s1, t.s2, t.s3, t.s4].filter(Boolean).map(x => x.op).join(' then ')})${t.adv ? ' · level '+((t.minTier||3)+1)+'+' : ''}`),
+      [0, 1, 2].map(i => { const st = t.adv ? (t.minTier||3) : i, nt = i; const q = buildMathQuestion(t.id, i % t.ctx.length, st, nt, 1000 + i); if (!q) return h('div', { class: 'ex' }, 'No valid sample at this level.'); const v = mathView(q);
         const plan = []; for (let n = 1; n <= nSteps(t); n++) { const sp = stepSpec(q, n); plan.push(`${sp.xv} ${sp.op} ${sp.yv} = ${sp.result} (${v.lab[n - 1]})`); }
-        return h('div', { class: 'ex' }, h('b', null, t.adv ? `Level 4, number size ${i + 1}: ` : `Level ${i + 1}: `), q.text, h('div', { class: 'tiny' }, 'Plan: ' + plan.join(', then ') + '.'), t.extra ? h('div', { class: 'tiny muted' }, `Extra number not needed: ${q.params[t.extra]}`) : null, st === 0 ? h('div', { class: 'tiny muted' }, 'Find-first choices: ', v.find.map(f => `${f[0]}${f[1] === 'ok' ? ' ✓' : ` (${f[1]})`}`).join(' · ')) : null); }),
-      h('div', { class: 'tiny muted' }, `${t.ctx.length} contexts. Numbers are checked so that no other one- or two-step plan gives the same answer.`))),
+        return h('div', { class: 'ex' }, h('b', null, t.adv ? `Level ${st+1}, number size ${i + 1}: ` : `Level ${i + 1}: `), q.text, h('div', { class: 'tiny' }, 'Plan: ' + plan.join(', then ') + '.'), t.extra ? h('div', { class: 'tiny muted' }, `Extra number not needed: ${q.params[t.extra]}`) : null, st === 0 ? h('div', { class: 'tiny muted' }, 'Find-first choices: ', v.find.map(f => `${f[0]}${f[1] === 'ok' ? ' ✓' : ` (${f[1]})`}`).join(' · ')) : null); }),
+      h('div', { class: 'tiny muted' }, `${t.ctx.length} contexts. Numbers are checked for valid whole-number answers and misleading arithmetic coincidences.`))),
     h('h2', null, 'Story Detective cases'),
     STORY_CASES.map(cs => h('details', null, h('summary', null, `${cs.id} · ${cs.title} (level ${cs.level + 1})`),
       cs.scenes.map(sc => h('div', { class: 'ex' }, `${sc.pic}  `, sc.lines.map(l => h('span', null, h('b', { class: 'tiny' }, `[${l.id}] `), l.text, ' ')))),
