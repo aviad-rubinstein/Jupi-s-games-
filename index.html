@@ -1701,6 +1701,345 @@ STORY_CASES.push(
   rep: { ask: 'What did Edgar do the next day?', choice: 'e', result: 'f', scenes: [0, 1, 2, 3] } }
 );
 
+/* ===================== REPORTS, RANKINGS, AND FAN DEBATES =====================
+   Each case asks for a conclusion and two complementary pieces of evidence.
+   Earlier cases remain addressable for saved games and the grown-ups' review.
+*/
+const READING_CASES = [
+  {
+    id: 'C73', rev: 1, level: 0, title: 'The 73-Win Team That Lost the Finals',
+    prompt: 'Why would “Golden State was the best team in 2016” need a more precise headline?',
+    // https://www.nba.com/news/history-top-moments-cavaliers-erase-3-1-deficit-2016-finals
+    scenes: [
+      ['🏀', [['a', 'At the end of the 2015–16 NBA regular season, the Golden State Warriors had won 73 games, more than any team had ever won in one regular season.', 'choice'],
+        ['b', 'By June, Golden State and Cleveland were the only teams still playing.', 'setup']]],
+      ['📊', [['c', 'The Warriors won three of the first four games in the Finals, putting them one victory away from a championship.', 'detail'],
+        ['d', 'The Finals are a best-of-seven series: the first team to win four games takes the title.', 'setup']]],
+      ['🏆', [['e', 'Cleveland won the last three games of the series and took the championship, even though Game 7 was on Golden State’s home court.', 'result'],
+        ['f', 'A sports editor wants the front page to give both teams credit without pretending they won the same thing.', 'setup']]]
+    ],
+    theories: [
+      T('t1', 'Golden State had the record regular season, while Cleveland won the championship.', [['a', 'e']]),
+      W('t2', 'Cleveland took the championship and broke the regular-season wins record.', 'close', 'The 73 wins belonged to Golden State.'),
+      W('t3', 'Golden State’s early Finals lead is what made its regular season historic.', 'close', 'The regular-season record had already been set before the Finals began.')
+    ],
+    rep: { ask: 'Which sentence tells you who set the regular-season record?', choice: 'a', result: 'e', scenes: [0, 2] }
+  },
+  {
+    id: 'C74', rev: 1, level: 0, title: 'Two Maps, Two Winners',
+    prompt: 'Why should the atlas say which kind of “bigger” it means?',
+    // https://data.worldbank.org/indicator/AG.LND.TOTL.K2?locations=CA
+    // https://data.worldbank.org/indicator/SP.POP.TOTL?end=2024&start=1980
+    scenes: [
+      ['🗺️', [['a', 'A map editor is making a two-page spread about Canada and Bangladesh, using 2024 World Bank figures for both countries.', 'setup'],
+        ['b', 'On the first map, the editor draws each country in proportion to its land area: Canada has about 8.8 million square kilometers of land, compared with about 130,000 for Bangladesh.', 'choice']]],
+      ['👥', [['c', 'For the second map, the editor sizes countries by the number of people who live there, and now Bangladesh is the larger shape: about 174 million people, compared with about 41 million in Canada.', 'result'],
+        ['d', 'The two pages use the same colors for the two countries so readers can recognize them quickly.', 'detail']]],
+      ['📰', [['e', 'An early caption says only “The bigger country,” which sounds clear until readers turn the page.', 'problem'],
+        ['f', 'A separate fact box explains that land area measures dry land, so lakes are left out of that figure.', 'detail']]]
+    ],
+    theories: [
+      T('t1', 'Canada ranks higher by land area, but Bangladesh ranks higher by population.', [['b', 'c']]),
+      W('t2', 'The population map should be redrawn so the countries keep the same order.', 'close', 'The change in order is the real difference the maps are showing.'),
+      W('t3', 'Canada would have more people if the editor counted its lakes.', 'close', 'Including lakes would change the area measurement, not the count of people.')
+    ],
+    rep: { ask: 'Which sentence explains how the editor sizes the first map?', choice: 'b', result: 'c', scenes: [0, 1] }
+  },
+  {
+    id: 'C75', rev: 1, level: 0, title: 'The Pokémon Trade That Had to Wait',
+    prompt: 'Why does Noa turn down a trade she would normally want?',
+    scenes: [
+      ['📒', [['a', 'Noa spots a Squirtle card she has been trying to find for weeks, and its owner is willing to trade it for her spare Bulbasaur.', 'setup'],
+        ['b', 'She has two Bulbasaur cards, but a friend who is arriving later has already asked for the spare.', 'choice']]],
+      ['🃏', [['c', 'The other collector offers to add a second card if they can finish the trade before lunch.', 'detail'],
+        ['d', 'Noa turns the offer down, then sends her friend a message asking whether they still want the card.', 'result']]],
+      ['⏱️', [['e', 'While she waits for a reply, Noa walks past the table twice and checks that the Squirtle is still there.', 'detail'],
+        ['f', 'She has enough pocket money for a snack, but the other collector is only interested in swapping cards.', 'detail']]]
+    ],
+    theories: [
+      T('t1', 'She wants to check with her friend before trading away the card they asked for.', [['b', 'd']]),
+      W('t2', 'She lets the offer sit because she expects the other collector to add more cards.', 'close', 'The message she sends is to her friend. She does not make a counteroffer.'),
+      W('t3', 'She has lost interest in Squirtle after seeing the card in person.', 'close', 'She keeps checking whether it is still available.')
+    ],
+    rep: { ask: 'Which sentence shows that someone else is already counting on the spare card?', choice: 'b', result: 'd', scenes: [0, 1] }
+  },
+  {
+    id: 'C76', rev: 1, level: 0, title: 'Which Country Won Volleyball?',
+    prompt: 'What would make the two gold-medal headlines accurate?',
+    // https://www.fivb.com/2024-in-review-italy-win-historic-olympic-title-in-paris-france-defend-tokyo-crown/
+    scenes: [
+      ['🏐', [['a', 'For a Paris 2024 Olympics display, two editors bring in headlines about indoor volleyball, each naming a different country as the champion.', 'setup'],
+        ['b', 'In the men’s final, France beat Poland, and the United States took bronze in the same tournament.', 'choice']]],
+      ['🥇', [['c', 'In the women’s final, Italy beat the United States, and Brazil finished third.', 'result'],
+        ['d', 'France played in front of a home crowd, and its men had also won gold at the previous Olympics.', 'detail']]],
+      ['📰', [['e', 'The display has room for both headlines, but a reader should be able to tell which event each headline refers to.', 'problem'],
+        ['f', 'The editors decide to put the full medal tables underneath, where readers can compare the other finishers too.', 'detail']]]
+    ],
+    theories: [
+      T('t1', 'Label France the men’s champion and Italy the women’s champion.', [['b', 'c']]),
+      W('t2', 'Rank France first and Italy second because France won at the previous Olympics too.', 'close', 'They won separate events in Paris, so the two results do not put them first and second in one event.'),
+      W('t3', 'Give the United States the women’s title because it placed in both tournaments.', 'close', 'Placing in both events does not change who won the women’s final.')
+    ],
+    rep: { ask: 'Which sentence gives the result of the men’s final?', choice: 'b', result: 'c', scenes: [0, 1] }
+  },
+  {
+    id: 'C77', rev: 1, level: 1, title: 'Japan Without the Ball',
+    prompt: 'What does Japan’s win over Spain show about controlling possession?',
+    // https://www.fifa.com/en/articles/world-cup-upsets-japan-spain-2022
+    scenes: [
+      ['⚽', [['a', 'Spain took an early lead against Japan at the 2022 World Cup, and a viewer checking only the possession statistic might have expected that lead to grow.', 'setup'],
+        ['b', 'Possession measures how much of the match a team spends with the ball, and Spain had it for most of the game.', 'choice']]],
+      ['⏱️', [['c', 'Just after halftime, Ritsu Doan tied the match, and Ao Tanaka put Japan ahead three minutes later.', 'detail'],
+        ['d', 'Japan held on to beat Spain 2–1, leaving Spain with most of the possession but Japan with the win.', 'result']]],
+      ['📋', [['e', 'Japan had also beaten Germany earlier in the tournament, so this was its second win against a former World Cup champion in that group.', 'detail'],
+        ['f', 'An analyst wants to use the Spain match to explain what a single statistic can miss.', 'setup']]]
+    ],
+    theories: [
+      T('t1', 'A team can win while spending much less time with the ball.', [['b', 'd']]),
+      W('t2', 'Spain must have controlled possession before halftime and lost it for most of the second half.', 'close', 'The timing of the goals does not tell you who had the ball for longer after halftime.'),
+      W('t3', 'Spain could have avoided losing simply by increasing its share of possession.', 'close', 'Spain already had most of the possession. The report does not show that more would have changed the score.')
+    ],
+    rep: { ask: 'Which sentence explains the statistic and names the team that led it?', choice: 'b', result: 'd', scenes: [0, 1] }
+  },
+  {
+    id: 'C78', rev: 1, level: 1, title: 'Who Gets to Claim Couscous?',
+    prompt: 'What should a museum label say about the UNESCO listing?',
+    // https://ich.unesco.org/en/RL/01602
+    scenes: [
+      ['🍲', [['a', 'A museum has bowls, steamers, and family recipes for an exhibit on couscous, but the draft label says it was invented in one country.', 'problem'],
+        ['b', 'The curator finds that in 2020 Algeria, Mauritania, Morocco, and Tunisia jointly put forward the traditions connected with making and eating couscous.', 'choice']]],
+      ['🏛️', [['c', 'UNESCO accepted the joint application, recognizing skills and customs that communities in all four countries share.', 'result'],
+        ['d', 'The exhibit shows that cooks can serve couscous with different ingredients depending on the place and occasion.', 'detail']]],
+      ['🗂️', [['e', 'One visitor argues that the bowl with the oldest date should settle the question of who invented the dish.', 'detail'],
+        ['f', 'The curator has to explain what the listing establishes and what the objects in one room can tell us.', 'setup']]]
+    ],
+    theories: [
+      T('t1', 'The listing recognizes a shared tradition and leaves the question of a single inventor open.', [['b', 'c']]),
+      W('t2', 'UNESCO found that each of the four countries invented couscous separately.', 'close', 'A joint listing for shared practices does not settle how the dish began.'),
+      W('t3', 'UNESCO chose one country’s recipe as the standard for the other three.', 'close', 'It accepted a joint application about traditions, not a contest between recipes.')
+    ],
+    rep: { ask: 'Which sentence names the countries that put the traditions forward together?', choice: 'b', result: 'c', scenes: [0, 1] }
+  },
+  {
+    id: 'C79', rev: 1, level: 1, title: 'What Counts as a Good Quidditch Rule?',
+    prompt: 'Which claim about the league’s test is best supported?',
+    scenes: [
+      ['🧹', [['a', 'After reading Harry Potter, a group of fans invents its own tabletop Quidditch league, using paper tokens and rules that it can rewrite between matches.', 'setup'],
+        ['b', 'In their first version, catching the final token earns so many points that a trailing team can wipe out a long lead in one move.', 'detail']]],
+      ['📏', [['c', 'For the next test, the league keeps catching the token as the way to end the match, but cuts the number of points it is worth.', 'choice'],
+        ['d', 'In the test match, catching the token still ends play, but the other team’s lead from earlier scoring is large enough to survive.', 'result']]],
+      ['📝', [['e', 'The player whose team lost says the finish felt less dramatic, while another player says every earlier turn felt more important.', 'detail'],
+        ['f', 'The organizer writes down both reactions and marks the result as a one-match test.', 'setup']]]
+    ],
+    theories: [
+      T('t1', 'The test kept the sudden ending and showed that an earlier lead could survive the catch.', [['c', 'd']]),
+      W('t2', 'The league made earlier scoring matter by letting play continue after the catch.', 'close', 'Play still stopped at the catch. The point value was what changed.'),
+      W('t3', 'The test showed that all players preferred the new rule.', 'close', 'The players disagreed about what made the match more exciting.')
+    ],
+    rep: { ask: 'Which sentence says what the league changed and what it kept?', choice: 'c', result: 'd', scenes: [1, 2] }
+  },
+  {
+    id: 'C80', rev: 1, level: 1, title: 'The Thundermans Fan Poll',
+    prompt: 'Which headline fits the evidence the editors collected?',
+    scenes: [
+      ['📺', [['a', 'Two editors of a fan newsletter about The Thundermans disagree about what makes a good episode: one likes secret identities, and the other prefers scenes about the family.', 'setup'],
+        ['b', 'They post a poll in one fan group, asking which of those two story ideas readers would choose for a future episode.', 'choice']]],
+      ['📊', [['c', 'Of the 40 people who answer, 28 pick secret identities and 12 pick family scenes.', 'result'],
+        ['d', 'The newsletter has more subscribers than the group has members, and people who never saw the poll had no chance to vote.', 'detail']]],
+      ['📰', [['e', 'One editor wants the biggest possible headline, while the other wants readers to be able to tell whose votes it describes.', 'setup'],
+        ['f', 'The poll closes on Sunday, so the newsletter can show the full count in its Monday issue.', 'detail']]]
+    ],
+    theories: [
+      T('t1', 'Secret identities win among the fans who answered this poll.', [['b', 'c']]),
+      W('t2', 'Most people who watch The Thundermans prefer secret identities.', 'close', 'Votes from one fan group leave out viewers who never saw the poll.'),
+      W('t3', 'Twenty-eight newsletter subscribers voted for secret identities.', 'close', 'The poll was in a fan group. We do not know whether the voters subscribe to the newsletter.')
+    ],
+    rep: { ask: 'Which sentence tells you where the editors got their votes?', choice: 'b', result: 'c', scenes: [0, 1] }
+  },
+  {
+    id: 'C81', rev: 1, level: 2, title: 'Who Ran the Panama Canal?',
+    prompt: 'What important distinction would a one-date timeline miss?',
+    // https://history.state.gov/countries/panama
+    scenes: [
+      ['🚢', [['a', 'The Panama Canal was completed in 1914, after an agreement gave the United States the right to build and operate it and to govern a strip called the Canal Zone.', 'setup'],
+        ['b', 'A display designer wants to put a single flag next to every date when control changed, but first has to decide what each date actually refers to.', 'problem']]],
+      ['🗺️', [['c', 'In 1979, the United States transferred control of the Canal Zone, the land around the waterway, to Panama.', 'choice'],
+        ['d', 'It was in 1999 that Panama took over control and responsibility for the canal itself.', 'result']]],
+      ['📅', [['e', 'Visitors to the display can also trace the shipping route on a map between the Atlantic and Pacific sides of the country.', 'detail'],
+        ['f', 'The designer’s first draft puts the words “Panama takes over” next to 1979 and leaves 1999 blank.', 'detail']]]
+    ],
+    theories: [
+      T('t1', 'Control of the surrounding zone and control of the canal itself changed hands at different times.', [['c', 'd']]),
+      W('t2', 'Panama began operating the canal in 1979 and gained the surrounding zone in 1999.', 'close', 'That switches the dates for the zone and the canal.'),
+      W('t3', 'The 1999 transfer marked both the completion of the canal and its change of control.', 'close', 'The canal had already been completed in 1914.')
+    ],
+    rep: { ask: 'Which sentence describes something Panama gained before it took control of the canal itself?', choice: 'c', result: 'd', scenes: [0, 1] }
+  },
+  {
+    id: 'C82', rev: 1, level: 2, title: 'The Bench Unit’s Best Number',
+    prompt: 'Why isn’t this game log enough to name the better lineup?',
+    scenes: [
+      ['🏀', [['a', 'A basketball writer watches an NBA game and keeps a mock coaching log with two categories: the starting five and the bench unit.', 'setup'],
+        ['b', 'In this practice log, the starters are outscored by 4, while the bench players outscore their opponents by 8.', 'choice']]],
+      ['📋', [['c', 'A second column shows that the starters faced the other team’s best five for most of their minutes, while the bench played mainly against substitutes.', 'result'],
+        ['d', 'The bench came in after a timeout, and the crowd grew louder as the gap started to close.', 'detail']]],
+      ['📰', [['e', 'The headline writer wants to argue that the coach should swap the entire starting five for the bench unit at the next game.', 'problem'],
+        ['f', 'The reporter has the score changes in the log, but the two units never played the same opponents for an equal stretch.', 'detail']]]
+    ],
+    theories: [
+      T('t1', 'The bench had the better score margin in the log, but it faced a different matchup.', [['b', 'c'], ['b', 'f']]),
+      W('t2', 'The bench would gain the same margin against the opponent’s starters.', 'close', 'The writer did not see the bench take on the same matchup for a comparable stretch.'),
+      W('t3', 'Because the matchups differed, the log cannot show which unit had the better score margin.', 'close', 'The score margins were recorded. It is the comparison of how well the units would do in the same situation that remains open.')
+    ],
+    rep: { ask: 'Which sentence shows the tempting score comparison?', choice: 'b', result: 'c', scenes: [0, 1] }
+  },
+  {
+    id: 'C83', rev: 1, level: 2, title: 'The Pokémon Binder Mystery',
+    prompt: 'What can the club reasonably conclude from the checkout record?',
+    scenes: [
+      ['🃏', [['a', 'A Pokémon card club lends binders at its Friday meetings. Ten minutes before closing, the club finds that the sleeve holding a popular card is empty.', 'setup'],
+        ['b', 'The rules say to write your name in the checkout book when you borrow a whole binder, but cards can be moved between sleeves during a swap.', 'detail']]],
+      ['📒', [['c', 'Kai is the last person listed in the checkout book for that binder, so one member says the search is over.', 'choice'],
+        ['d', 'Another member finds a photo taken just before Kai checked it out, but the binder is closed in the photo, and no one recorded when the card was last seen in that sleeve.', 'result']]],
+      ['🔎', [['e', 'Kai says he used the binder to check card names and returned it before the meeting ended.', 'detail'],
+        ['f', 'The team can search the other sleeves and compare notes with the people who were swapping near that table.', 'detail']]]
+    ],
+    theories: [
+      T('t1', 'The record links Kai to the binder, but it leaves open whether the card was inside at the time.', [['c', 'd']]),
+      W('t2', 'The checkout record proves Kai was the last person to handle the card.', 'close', 'It records the binder, and the photo cannot establish what was inside.'),
+      W('t3', 'The photo clears Kai because the binder was already closed.', 'close', 'A closed binder gives no view of the sleeve either way.')
+    ],
+    rep: { ask: 'Which sentence gives the fact that first made someone suspect Kai?', choice: 'c', result: 'd', scenes: [1, 2] }
+  },
+  {
+    id: 'C84', rev: 1, level: 2, title: 'How Much Is a Draw Worth?',
+    prompt: 'Why can the same score lead the two teams to make different choices?',
+    scenes: [
+      ['⚽', [['a', 'In an imagined World Cup group, it is the 86th minute of the last match and the score is 1–1, with no other games left that can change these teams’ positions.', 'setup'],
+        ['b', 'Blue will qualify with a draw, while Red will be eliminated unless it wins.', 'choice']]],
+      ['📋', [['c', 'Blue’s coach drops a midfielder back to cover the space behind the defenders, while Red’s coach brings on another forward and leaves fewer players behind the ball.', 'result'],
+        ['d', 'Red’s new forward almost scores immediately, but Blue clears the ball as far as the halfway line.', 'detail']]],
+      ['⏱️', [['e', 'Both teams have been trying to win all game, but the announcer calls the two late choices sensible even though they pull in opposite directions.', 'setup'],
+        ['f', 'Earlier in the match, Red equalized from a corner, and the scorer was still on the field when the coaches made their changes.', 'detail']]]
+    ],
+    theories: [
+      T('t1', 'Blue can protect a score that sends it through, while Red needs to risk more to improve that score.', [['b', 'c']]),
+      W('t2', 'Red attacks because it must score at least twice more to qualify.', 'close', 'Red needs a win. One unanswered goal would turn the draw into a win.'),
+      W('t3', 'The coaches know Red will score next, which is why they change their formations.', 'close', 'They can act on what each side needs. The near miss does not establish what will happen next.')
+    ],
+    rep: { ask: 'Which sentence tells you why 1–1 is enough for one team and a problem for the other?', choice: 'b', result: 'c', scenes: [0, 1] }
+  },
+  {
+    id: 'C85', rev: 1, level: 0, title: 'The Ticket That Looked Cheaper',
+    prompt: 'Why is the cheaper NBA ticket the better deal for only some buyers?',
+    scenes: [
+      ['🎟️', [['a', 'A family is comparing two ways to watch an NBA game, and both sellers are offering seats in the same row.', 'setup'],
+        ['b', 'The arena box office charges $48 per ticket with no extra fees, but buyers have to pick up their tickets in person before game day.', 'choice']]],
+      ['📱', [['c', 'The resale app lists tickets at $42, then adds a $9 fee, and sends the tickets straight to the buyer’s phone.', 'result'],
+        ['d', 'The parents who live near the arena can stop by on the way home, but their cousin is coming from out of town on the day of the game.', 'detail']]],
+      ['🏀', [['e', 'The family decides to compare both the final price and how they would get into the arena.', 'setup'],
+        ['f', 'The game is on a Friday, and the row is near an aisle.', 'detail']]]
+    ],
+    theories: [
+      T('t1', 'The box office costs less in total, but the app is easier for someone who cannot pick up a ticket early.', [['b', 'c']]),
+      W('t2', 'The app has the lower final price because its tickets start at $42.', 'close', 'The $9 fee takes the final app price above the box-office price.'),
+      W('t3', 'The box office is cheaper because it is selling seats farther from the court.', 'close', 'The passage puts both sets of seats in the same row.')
+    ],
+    rep: { ask: 'Which sentence gives the price and pickup condition at the box office?', choice: 'b', result: 'c', scenes: [0, 1] }
+  },
+  {
+    id: 'C86', rev: 1, level: 0, title: 'What the Dragon Scene Leaves Out',
+    prompt: 'Why does Imani ask for another clue before voting?',
+    scenes: [
+      ['📚', [['a', 'A Harry Potter fan club is writing its own newspaper about a made-up dragon sighting. Two fan reporters want the front page and hand in very different versions.', 'setup'],
+        ['b', 'One reporter says she saw a dragon by the lake, but when Imani asks what it looked like, she says she only saw its shadow.', 'choice']]],
+      ['🗞️', [['c', 'The other reporter saw a shadow in the same place and noticed students raising a huge dragon-shaped kite.', 'result'],
+        ['d', 'From the top of the hill, both reporters remember hearing a cheer just before the shadow passed over the grass.', 'detail']]],
+      ['🔍', [['e', 'Imani asks whether anyone had a clear view of the thing making the shadow before she picks a headline.', 'detail'],
+        ['f', 'The paper goes out after lunch, so there is still time to ask people who were closer to the lake.', 'setup']]]
+    ],
+    theories: [
+      T('t1', 'The shadow fits the dragon report, but a kite could explain it too.', [['b', 'c']]),
+      W('t2', 'The two reporters saw different shadows in different places.', 'close', 'The passage says both saw a shadow in the same place.'),
+      W('t3', 'The cheer shows somebody had already identified a real dragon.', 'close', 'Nobody reports what the crowd was cheering for.')
+    ],
+    rep: { ask: 'Which sentence tells you what the first reporter actually saw?', choice: 'b', result: 'c', scenes: [0, 1] }
+  },
+  {
+    id: 'C87', rev: 1, level: 1, title: 'One Volleyball Loss, First Place',
+    prompt: 'How can Poland lose the head-to-head match and still finish first in this pool?',
+    scenes: [
+      ['🏐', [['a', 'In a fictional international volleyball pool, four teams play three matches each, and the coaches know the standings put match wins ahead of any tiebreaker.', 'setup'],
+        ['b', 'Poland beats Brazil and Germany but loses to Japan, so it ends pool play with two match wins.', 'choice']]],
+      ['📋', [['c', 'Japan beats Poland in the opening match and then loses to both Brazil and Germany, finishing with one match win.', 'result'],
+        ['d', 'Brazil also finishes with two match wins, then loses the pool’s tiebreaker to Poland.', 'detail']]],
+      ['📰', [['e', 'A fan circles Japan’s opening win and tells the tournament reporter that putting Poland above Japan must be a mistake.', 'problem'],
+        ['f', 'The reporter keeps the full pool results next to the standings so readers can check what happened.', 'setup']]]
+    ],
+    theories: [
+      T('t1', 'Poland won more matches across the pool, even though Japan won when the two played each other.', [['b', 'c']]),
+      W('t2', 'Poland finished above Japan because it won their head-to-head match.', 'close', 'Japan won their match. Poland’s advantage came from its other results.'),
+      W('t3', 'Poland and Japan tied in match wins, so their ranking depended on a tiebreaker.', 'close', 'Poland won twice and Japan won once. Brazil was the team tied with Poland.')
+    ],
+    rep: { ask: 'Which sentence gives Poland’s record across all three matches?', choice: 'b', result: 'c', scenes: [0, 1] }
+  },
+  {
+    id: 'C88', rev: 1, level: 1, title: 'A Recipe With Two Addresses',
+    prompt: 'Why do the relatives give different answers about where the pie comes from?',
+    scenes: [
+      ['🥧', [['a', 'Sara is preparing a family recipe exhibit and asks two relatives where their version of spinach pie comes from.', 'setup'],
+        ['b', 'Her aunt points to a notebook from Thessaloniki, Greece, that Sara’s grandmother carried with her when she moved to Australia.', 'choice']]],
+      ['📓', [['c', 'Her uncle points to a recipe card from Melbourne where the grandmother wrote down the new filling she began making after the move.', 'result'],
+        ['d', 'Both papers give the same instructions for layering the pastry, but the ingredient lists are different.', 'detail']]],
+      ['🗺️', [['e', 'Sara photographs both records and considers including two dates on the display card instead of choosing one place and crossing out the other.', 'setup'],
+        ['f', 'The family still uses the Melbourne recipe, although the old notebook is kept with it.', 'detail']]]
+    ],
+    theories: [
+      T('t1', 'The aunt traces the earlier family recipe, while the uncle traces the version the family makes now.', [['b', 'c']]),
+      W('t2', 'The recipe card shows that the grandmother learned both versions after she got to Australia.', 'close', 'The earlier notebook came with her from Greece.'),
+      W('t3', 'The two relatives disagree because the papers describe entirely unrelated dishes.', 'close', 'The changed filling is written as part of the grandmother’s later version, and the pastry instructions match.')
+    ],
+    rep: { ask: 'Which sentence traces the earlier family recipe?', choice: 'b', result: 'c', scenes: [0, 1] }
+  },
+  {
+    id: 'C89', rev: 1, level: 2, title: 'Which Pokémon Deck Is More Reliable?',
+    prompt: 'Why might the replay tell a different story from the first five games?',
+    scenes: [
+      ['🃏', [['a', 'Two friends test Pokémon decks before a club tournament, and Rina’s deck wins four of the first five games.', 'setup'],
+        ['b', 'Looking back at their notes, they realize Rina took the first turn in all five games because they had kept the same seating rule from practice.', 'choice']]],
+      ['📊', [['c', 'In the replay, they alternate who starts. Rina still wins when she opens, but loses two close games when the other deck starts.', 'result'],
+        ['d', 'They leave the decks as they were so that the cards have not changed between the two tests.', 'detail']]],
+      ['📝', [['e', 'Rina argues that the original result matters, while her friend says a tournament might require either deck to play second.', 'setup'],
+        ['f', 'They write down the matchup and who starts each game so the next practice can add more results.', 'detail']]]
+    ],
+    theories: [
+      T('t1', 'The original games only tested one starting order, and the replay gave a reason to test both.', [['b', 'c']]),
+      W('t2', 'The replay shows Rina’s deck was weaker in every game once the seating rule changed.', 'close', 'She still won when she opened.'),
+      W('t3', 'Alternating turns proves that either player will always win when going first.', 'close', 'A few results in this matchup are too limited to establish a guarantee.')
+    ],
+    rep: { ask: 'Which sentence describes the part of the first test that stayed the same every time?', choice: 'b', result: 'c', scenes: [0, 1] }
+  },
+  {
+    id: 'C90', rev: 1, level: 2, title: 'The Superpower Comeback',
+    prompt: 'Why does the editor keep the apparently failed rescue in the fan newsletter?',
+    scenes: [
+      ['📺', [['a', 'For a feature about The Thundermans, three fans each pitch a new rescue scene and the group reads the pitches aloud without the writers’ names.', 'setup'],
+        ['b', 'One pitch has a hero try to catch a falling tower. The hero’s power fails, so a nearby rival stops the crash and can suddenly name their price for helping.', 'choice']]],
+      ['📝', [['c', 'Another pitch has the same hero catch the tower immediately, leaving the characters in the same positions they held before the accident.', 'detail'],
+        ['d', 'The editor chooses the failed rescue and asks the writer to show what the rival demands now that the hero needs a favor.', 'result']]],
+      ['🎬', [['e', 'Everyone agrees there is room for a joke about hiding the damage before the rest of the family arrives.', 'detail'],
+        ['f', 'The writer expected the clean rescue to win because it made the hero look stronger.', 'detail']]]
+    ],
+    theories: [
+      T('t1', 'The failed rescue changes who has leverage, giving the next scene a new conflict.', [['b', 'd']]),
+      W('t2', 'The editor wants the rescue to end the conflict so the next scene can start a different story.', 'close', 'The editor asks for the rival’s demand, which develops the conflict that the rescue set up.'),
+      W('t3', 'The editor prefers the failed rescue because it makes the hero’s power look stronger.', 'close', 'The hero’s power fails. The rival’s new position is what the editor asks the writer to develop.')
+    ],
+    rep: { ask: 'Which sentence shows how the rival gains a chance to ask for something?', choice: 'b', result: 'd', scenes: [0, 1] }
+  }
+];
+STORY_CASES.push(...READING_CASES);
+
 // Build convenient lookup structures for every case.
 STORY_CASES.forEach(cs => {
   if (cs.lines) return;
@@ -2191,11 +2530,13 @@ function selectMath() {
 }
 
 function selectStory() {
+  const avail = READING_CASES.filter(c => !isExcluded('story', c.id));
+  if (!avail.length) return null;
   for (const k of GAME_SKILLS.story) {
     if (!pendingDue(k, 'story')) continue;
     const p = S.pending[k];
     const seen = S.events.filter(e => e.game === 'story').map(e => e.content);
-    let cands = STORY_CASES.filter(c => c.level === p.tier && c.id !== p.content && !isExcluded('story', c.id) && !S.recent.story.slice(-2).includes(c.id));
+    let cands = avail.filter(c => c.level === p.tier && c.id !== p.content && !S.recent.story.slice(-2).includes(c.id));
     const unread = cands.filter(c => !seen.includes(c.id));
     if (unread.length) cands = unread;
     if (!cands.length) continue; // stays pending
@@ -2208,8 +2549,6 @@ function selectStory() {
   const level = S.skills[target].tier;
   let why = recentMisses(target) > 0 ? `targets ${SKILL_NAME[target].toLowerCase()} (recent misses)` : `rotation: ${SKILL_NAME[target].toLowerCase()}`;
   if (target === 'storyEvidence') why += '; story level held at evidence tier';
-  const avail = STORY_CASES.filter(c => !isExcluded('story', c.id));
-  if (!avail.length) return null;
   let pool = avail.filter(c => c.level === level);
   if (!pool.length) { pool = avail.slice().sort((x, y) => Math.abs(x.level - level) - Math.abs(y.level - level)); pool = pool.filter(c => c.level === pool[0].level); why += '; nearest level used'; }
   const fresh = pool.filter(c => !S.recent.story.slice(-3).includes(c.id));
@@ -4068,7 +4407,12 @@ function resultFor(cs, choice) {
 }
 function storyTip(q) {
   if (S.taught.story) return null;
-  const t = q.phase === 'theory' && !q.repair ? 'Read the story. What lesson does it teach? Pick a theory.' : q.phase === 'evidence' && !q.repair ? 'Pin 2 clues: what a character chose, and what happened because of it. Tap a sentence to pin it.' : null;
+  const cs = CASE_BY_ID[q.content];
+  const t = q.phase === 'theory' && !q.repair
+    ? (cs.prompt ? 'Read the case and choose the answer the evidence best supports.' : 'Read the story. What lesson does it teach? Pick a theory.')
+    : q.phase === 'evidence' && !q.repair
+      ? (cs.prompt ? 'Tap 2 sentences that work together to support your answer.' : 'Pin 2 clues: what a character chose, and what happened because of it. Tap a sentence to pin it.')
+      : null;
   return t ? h('div', { class: 'tip' }, '💡 ', t) : null;
 }
 function viewStory() {
@@ -4118,14 +4462,14 @@ function caseBoard(q, cs, done) {
   const notes = [];
   for (let i = 0; i < 2; i++) {
     const l = pins[i];
-    notes.push(l ? h('div', { class: 'note' }, '📌 ', l.text) : h('div', { class: 'note empty' }, i === 0 ? 'Clue: what someone chose' : 'Clue: what happened because of it'));
-    if (i === 0) notes.push(h('div', { class: 'link', 'aria-hidden': 'true' }, done ? '⬇ leads to ⬇' : '⋯'));
+    notes.push(l ? h('div', { class: 'note' }, '📌 ', l.text) : h('div', { class: 'note empty' }, cs.prompt ? `Evidence ${i + 1}` : i === 0 ? 'Clue: what someone chose' : 'Clue: what happened because of it'));
+    if (i === 0) notes.push(h('div', { class: 'link', 'aria-hidden': 'true' }, done && !cs.prompt ? '⬇ leads to ⬇' : '⋯'));
   }
-  const weak = rep && rep.kind === 'evidence' ? rep.weak.map(id => h('div', { class: 'note weak' }, '✗ ', cs.lines[id].text, h('div', { class: 'tiny' }, 'True, but it does not show the message.'))) : null;
+  const weak = rep && rep.kind === 'evidence' ? rep.weak.map(id => h('div', { class: 'note weak' }, '✗ ', cs.lines[id].text, h('div', { class: 'tiny' }, cs.prompt ? 'This clue does not support the answer you chose.' : 'True, but it does not show the message.'))) : null;
   const revealed = q.revealed.length && !th ? h('div', null, h('div', { class: 'tiny' }, 'Witness clues:'), q.revealed.map(id => h('div', { class: 'note' }, '🔎 ', cs.lines[id].text)), h('div', { class: 'link', 'aria-hidden': 'true' }, '')) : null;
   return h('div', { class: 'board', 'aria-label': 'Case board' },
     h('div', { class: 'spread' }, h('h3', { style: 'margin:0' }, `${badgeIcon()} Case board`), done ? h('span', { class: 'stamp' }, 'CLOSED') : null),
-    h('div', { class: 'note theory' + (th ? '' : ' empty') }, th ? `💡 ${th.text}` : 'Theory: what is the message?'),
+    h('div', { class: 'note theory' + (th ? '' : ' empty') }, th ? `💡 ${th.text}` : cs.prompt ? 'Your answer' : 'Theory: what is the message?'),
     revealed, th ? notes : null, weak);
 }
 function storyPanel(q, cs) {
@@ -4144,8 +4488,8 @@ function storyPanel(q, cs) {
       const c = cs.lines[q.revealed[0]], r = cs.lines[q.revealed[1]];
       const target = okTheories(cs).find(t => t.pairs.some(p => p[0] === q.revealed[0])) || okTheories(cs)[0];
       return h('div', { class: 'panel' }, h('h3', null, '🔎 Put the clues together'), witnessLine,
-        h('p', null, `${c.text} `, h('b', null, 'Then: '), r.text),
-        h('p', null, 'So the story is teaching:'),
+        h('p', null, `${c.text} `, h('b', null, cs.prompt ? 'Put that together with: ' : 'Then: '), r.text),
+        h('p', null, cs.prompt ? 'Together, the clues support this answer.' : 'So the story is teaching:'),
         h('button', { class: 'choice glow', k: 'model', auto: true, onclick: () => sPickTheory(target.id) }, target.text));
     }
     return h('div', { class: 'panel' }, h('h3', null, '🔎 Now pick a better theory'), witnessLine,
@@ -4154,20 +4498,20 @@ function storyPanel(q, cs) {
   if (rep && rep.kind === 'evidence') {
     const hero = cs.hero;
     return h('div', { class: 'panel' }, h('h3', null, '🔎 Find a stronger clue'), q.fb ? h('div', { class: 'witness', role: 'status' }, '🦉 ', q.fb.text) : null,
-      h('p', null, h('b', null, rep.need === 'action' ? `Find the clue that shows what ${hero} chose to do.` : `Find the clue that shows what happened because of that choice.`)),
+      h('p', null, h('b', null, cs.prompt ? (rep.keep.length ? 'Find the clue that goes with the one you pinned.' : 'Find a clue that supports your answer.') : rep.need === 'action' ? `Find the clue that shows what ${hero} chose to do.` : 'Find the clue that shows what happened because of that choice.')),
       h('p', { class: 'tiny muted' }, rep.level >= 3 ? 'Look for the glowing sentence.' : rep.level >= 2 ? 'Look in the yellow scenes.' : 'Tap a sentence in the story.', rep.keep.length ? ' You can tap a pinned clue to unpin it.' : ''));
   }
   if (q.phase === 'theory') {
-    return h('div', { class: 'panel' }, h('h3', null, '💡 What is the message of this story?'), storyTip(q), q.fb ? feedbackNode(q) : null,
+    return h('div', { class: 'panel' }, h('h3', null, cs.prompt || '💡 What is the message of this story?'), storyTip(q), q.fb ? feedbackNode(q) : null,
       h('div', { class: 'choices' }, seededOrder(cs.theories, q.id + 'th').map((t, i) => h('button', { class: 'choice', k: 'T' + t.id, auto: i === 0, onclick: () => sPickTheory(t.id) }, t.text))),
-      h('div', { class: 'row' }, hintButton(sHint, q.hintT)), q.hintT ? h('p', { class: 'tiny' }, `Hint: look at what ${cs.hero} chose and what happened next (yellow scenes).`) : null);
+      h('div', { class: 'row' }, hintButton(sHint, q.hintT)), q.hintT ? h('p', { class: 'tiny' }, cs.prompt ? cs.rep.ask : `Hint: look at what ${cs.hero} chose and what happened next (yellow scenes).`) : null);
   }
   if (q.phase === 'evidence') {
-    return h('div', { class: 'panel' }, h('h3', null, '📌 Pin 2 clues that prove it'), storyTip(q), feedbackNode(q),
+    return h('div', { class: 'panel' }, h('h3', null, cs.prompt ? '📌 Pin 2 clues that support your answer' : '📌 Pin 2 clues that prove it'), storyTip(q), feedbackNode(q),
       q.revealed.length ? h('p', { class: 'tiny' }, 'The witness clues are marked in yellow.') : null,
       h('p', null, `Pinned: ${q.pins.length} of 2. Tap a pinned clue again to unpin it.`),
       h('div', { class: 'row' }, h('button', { class: 'btn purple', k: 'closecase', disabled: q.pins.length !== 2, auto: q.pins.length === 2, onclick: sCloseCase }, 'Close the case ✓'), hintButton(sHint, q.hintE)),
-      q.hintE ? h('p', { class: 'tiny' }, `Hint: one clue where ${cs.hero} makes a choice, and one that shows what happened because of it.`) : null);
+      q.hintE ? h('p', { class: 'tiny' }, cs.prompt ? 'Look in the yellow sections for two sentences that support your answer together.' : `Hint: one clue where ${cs.hero} makes a choice, and one that shows what happened because of it.`) : null);
   }
   return h('div', { class: 'panel' }, '…');
 }
@@ -4185,7 +4529,7 @@ function sPickTheory(id) {
   if (th.ok) {
     q.theory = id;
     if (q.repair) { sub.repaired = true; q.sub.storyEvidence.helped = true; q.fb = { good: true, text: 'That theory fits the clues! Now pin the 2 clues that prove it.' }; }
-    else q.fb = { good: true, text: 'Good theory! Now find clues that prove it.' };
+    else q.fb = { good: true, text: cs.prompt ? 'That answer fits. Now find two clues that support it.' : 'Good theory! Now find clues that prove it.' };
     q.repair = null; q.phase = 'evidence'; q.pins = [];
     say(q.fb.text);
   } else {
@@ -4193,7 +4537,7 @@ function sPickTheory(id) {
     if (!q.repair) {
       sub.repairStarted = true; const level = sub.extra ? 2 : 1; sub.scaffold = Math.max(sub.scaffold, level);
       q.repair = { kind: 'theory', level, stage: 'tap', tapLevel: level };
-      q.fb = { good: false, text: `A witness says: “${th.why}” Let’s look at what changed.` };
+      q.fb = { good: false, text: `A witness says: “${th.why}” ${cs.prompt ? 'Let’s check the evidence.' : 'Let’s look at what changed.'}` };
     } else {
       q.repair.level += 1; sub.scaffold = Math.max(sub.scaffold, Math.min(3, q.repair.level));
       q.repair.stage = q.repair.level >= 3 ? 'model' : 'revise';
@@ -4216,10 +4560,10 @@ function sTapLine(id) {
     const sub = q.sub.storyMessage;
     if (repairActions(cs).has(id) && cs.rep.scenes.includes(cs.lines[id].scene)) {
       q.revealed = [id, resultFor(cs, id)]; rep.stage = 'revise';
-      q.fb = { good: true, text: `Yes! That’s what changed. And look what happened next: “${cs.lines[q.revealed[1]].text}” Now pick a better theory.` };
+      q.fb = { good: true, text: cs.prompt ? `That’s the first clue. Put it together with this one: “${cs.lines[q.revealed[1]].text}”` : `Yes! That’s what changed. And look what happened next: “${cs.lines[q.revealed[1]].text}” Now pick a better theory.` };
     } else {
       rep.tapLevel = 2; sub.scaffold = Math.max(sub.scaffold, 2);
-      q.fb = { good: false, text: `That happened, but it isn’t something ${cs.hero} chose to do. Look for the glowing sentence.` };
+      q.fb = { good: false, text: cs.prompt ? 'Try the glowing sentence. It answers the question about the first clue.' : `That happened, but it isn’t something ${cs.hero} chose to do. Look for the glowing sentence.` };
     }
     say(q.fb.text); commit(); return;
   }
@@ -4230,7 +4574,7 @@ function sTapLine(id) {
       rep.keep = rep.keep.filter(x => x !== id); q.pins = rep.keep.slice();
       const acts = new Set(th.pairs.map(p => p[0]));
       rep.need = rep.keep.length && acts.has(rep.keep[0]) ? 'result' : 'action';
-      q.fb = { good: true, text: rep.keep.length ? 'Unpinned. Now pick a clue that goes with the one still pinned.' : 'Unpinned. Start with what the character chose to do.' };
+      q.fb = { good: true, text: rep.keep.length ? 'Unpinned. Now pick a clue that goes with the one still pinned.' : (cs.prompt ? 'Unpinned. Look for a clue that supports your answer.' : 'Unpinned. Start with what the character chose to do.') };
       say(q.fb.text); commit(); return;
     }
     const partners = validPartners(cs, th, rep.keep, rep.need);
@@ -4260,7 +4604,7 @@ function sCloseCase() {
     const sub = q.sub.storyEvidence; sub.repairStarted = true; const level = sub.extra ? 2 : 1; sub.scaffold = Math.max(sub.scaffold, level);
     q.repair = { kind: 'evidence', level, keep: diag.keep.slice(), weak: diag.weak.slice(), need: diag.need };
     q.pins = diag.keep.slice();
-    q.fb = { good: false, text: diag.keep.length ? 'One clue is strong! The other is true, but it doesn’t prove the message.' : 'Those clues are true, but they don’t prove the message yet.' };
+    q.fb = { good: false, text: diag.keep.length ? 'One clue is strong. Find another that supports your answer.' : 'Try two clues that support your answer together.' };
     say(q.fb.text);
   }
   commit();
@@ -4424,10 +4768,12 @@ function parentsContent() {
         return h('div', { class: 'ex' }, h('b', null, t.adv ? `Level ${st+1}, number size ${i + 1}: ` : `Level ${i + 1}: `), q.text, h('div', { class: 'tiny' }, 'Plan: ' + plan.join(', then ') + '.'), t.extra ? h('div', { class: 'tiny muted' }, `Extra number not needed: ${q.params[t.extra]}`) : null, st === 0 ? h('div', { class: 'tiny muted' }, 'Find-first choices: ', v.find.map(f => `${f[0]}${f[1] === 'ok' ? ' ✓' : ` (${f[1]})`}`).join(' · ')) : null); }),
       h('div', { class: 'tiny muted' }, `${t.ctx.length} contexts. Numbers are checked for valid whole-number answers and misleading arithmetic coincidences.`))),
     h('h2', null, 'Story Detective cases'),
-    STORY_CASES.map(cs => h('details', null, h('summary', null, `${cs.id} · ${cs.title} (level ${cs.level + 1})`),
+    READING_CASES.concat(STORY_CASES.filter(cs => !cs.prompt)).map(cs => h('details', null,
+      h('summary', null, `${cs.id} · ${cs.title} (level ${cs.level + 1}${cs.prompt ? '' : ', earlier case'})`),
+      cs.prompt ? h('p', null, cs.prompt) : null,
       cs.scenes.map(sc => h('div', { class: 'ex' }, `${sc.pic}  `, sc.lines.map(l => h('span', null, h('b', { class: 'tiny' }, `[${l.id}] `), l.text, ' ')))),
       h('ul', null, cs.theories.map(t => h('li', null, t.ok ? '✓ ' : '✗ ', t.text, t.ok ? h('span', { class: 'tiny' }, ' Evidence pairs: ' + t.pairs.map(p => `${p[0]}+${p[1]}`).join(', ')) : h('span', { class: 'tiny muted' }, ` (${t.kind}) ${t.why}`)))),
-      h('div', { class: 'tiny muted' }, `Witness asks: “${cs.rep.ask}” (choice ${cs.rep.choice} → result ${cs.rep.result})`))));
+      h('div', { class: 'tiny muted' }, `Witness asks: “${cs.rep.ask}” (clues ${cs.rep.choice} + ${cs.rep.result})`))));
 }
 function parentsSave() {
   const st = S.settings;
