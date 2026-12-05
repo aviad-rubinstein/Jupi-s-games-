@@ -3004,7 +3004,8 @@ function itemDiagnostics(game) {
 const NTFY_TOPIC = 'pg-kr2zi4gxjqalnbtu916hte';
 const NTFY_BASE = 'https://ntfy.sh';
 const SYNC_STORE = 'practiceGames.reports.v1';
-const Sync = { cfg: null, status: 'idle', busy: false, again: false };
+const Sync = { cfg: null, status: 'idle', busy: false, again: false, lastQuestionAt: null };
+const SYNC_SESSION_IDLE_MS = 30 * 60 * 1000;
 
 function topicUrl() { return `${NTFY_BASE}/${NTFY_TOPIC}`; }
 function loadSyncCfg() {
@@ -3023,7 +3024,7 @@ function reportText(kind, ref) {
   const lines = [];
   const games = [...new Set(fresh.map(e => e.game))];
   const gname = g => g === 'math' ? 'Supply Run' : 'Story Detective';
-  const head = kind === 'round' ? 'Finished a round' : kind === 'exit' ? 'Took a break' : kind === 'manual' ? 'Report' : 'Stopped playing';
+  const head = { session: 'Started playing', round: 'Finished a round', exit: 'Took a break', manual: 'Report', close: 'Stopped playing' }[kind];
   lines.push(`${head}: ${fresh.length} new question${fresh.length === 1 ? '' : 's'}${games.length ? ' (' + games.map(gname).join(', ') + ')' : ''}.`);
   ['math', 'story'].forEach(g => { const a = S.active[g]; if (a && a.done < a.target && (a.done > 0 || a.q)) lines.push(`${gname(g)} round paused at ${a.done} of ${a.target}${a.q && a.q.repair ? ', in the middle of a fix-up' : ''}.`); });
   const skillsUsed = SKILLS.filter(k => fresh.some(e => e.skills[k] && e.skills[k].first));
@@ -3105,7 +3106,11 @@ async function sendProgress(kind) {
 function syncAfterQuestion(roundDone) {
   if (!isPlayerSync()) return;
   Sync.cfg.pending = true; saveSyncCfg();
+  const now = Date.now();
+  const firstThisSession = Sync.lastQuestionAt === null || now - Sync.lastQuestionAt >= SYNC_SESSION_IDLE_MS;
+  Sync.lastQuestionAt = now;
   if (roundDone) sendProgress('round');
+  else if (firstThisSession) sendProgress('session');
 }
 function syncOnExit() { if (isPlayerSync() && Sync.cfg.pending) sendProgress('exit'); }
 function syncBeacon() {
@@ -3121,7 +3126,7 @@ function syncBoot() {
 function syncStatusText() {
   if (!isPlayerSync()) return null;
   const when = Sync.cfg.lastSent ? new Date(Sync.cfg.lastSent).toLocaleString() : 'not yet';
-  return { sending: '📤 Sending a report…', confirmed: `📤 Report sent to a grown-up ✓ (${when})`, rejected: '📤 ntfy rejected the report. It is saved here for retry.', waiting: '📤 Could not reach ntfy. The report is saved here for retry.' }[Sync.status] || (Sync.cfg.pending ? '📤 A report will go out after this round' : `📤 Last report: ${when}`);
+  return { sending: '📤 Sending a report…', confirmed: `📤 Report sent to a grown-up ✓ (${when})`, rejected: '📤 ntfy rejected the report. It is saved here for retry.', waiting: '📤 Could not reach ntfy. The report is saved here for retry.' }[Sync.status] || (Sync.cfg.pending ? '📤 A report is pending' : `📤 Last report: ${when}`);
 }
 
 /* ---------- Grown-ups tab ---------- */
@@ -3129,9 +3134,9 @@ function parentsSending() {
   const url = topicUrl();
   return h('div', null,
     h('div', { class: 'card' }, h('h3', null, '📱 See his progress on your phone'),
-      h('p', null, 'This copy sends a short progress report when he finishes a round, when he taps Save & exit, and when he closes the game with results not yet reported. No setup is needed. Open this link on your phone:'),
+      h('p', null, 'The game sends a report after the first finished question of a visit and at the end of each round. It also sends any unsent results when he taps Save & exit or closes the game. Open this link on your phone:'),
       h('p', null, h('a', { href: url, target: '_blank', rel: 'noopener', style: 'font-size:20px;font-weight:700;word-break:break-all' }, url)),
-      h('p', { class: 'tiny' }, 'Reports stay on that page for about 12 hours. To keep them longer and get a notification each time, install the free “ntfy” app and subscribe to this topic (keep the server as ntfy.sh): ', h('b', null, NTFY_TOPIC)),
+      h('p', { class: 'tiny' }, 'The server keeps reports for about 12 hours. The ntfy app keeps reports it receives on your phone. Subscribe in the app with ntfy.sh as the server and this topic: ', h('b', null, NTFY_TOPIC)),
       h('p', { class: 'tiny muted' }, 'Reports contain no names or school details. They pass through the free public ntfy.sh service. The topic name is long and random, but anyone who had it could read the reports, so keep it private. For the complete history, use Save Progress.')),
     h('div', { class: 'card' }, h('h3', null, 'Status on this device'),
       h('p', null, h('b', null, isPlayerSync() ? syncStatusText() : 'Reports are turned off in this browser.')),
