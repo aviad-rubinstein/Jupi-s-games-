@@ -3076,22 +3076,30 @@ async function sendProgress(kind) {
   const rep = reportText(kind, ref);
   if (!rep.any && kind !== 'manual') { Sync.cfg.pending = false; saveSyncCfg(); return; }
   Sync.busy = true; Sync.status = 'sending'; syncRefresh();
-  let delivered = false;
+  const sentAt = Date.now();
   try {
     if (navigator.onLine === false) throw new Error('offline');
-    await fetch(reportUrl(kind), { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: rep.text });
-    delivered = true;
-  } catch (e) { delivered = false; }
-  if (delivered) {
-    Sync.cfg.lastSent = Date.now(); Sync.cfg.reported = rep.count; Sync.cfg.pending = false; Sync.status = 'sent';
-    try {
-      const r = await fetch(`${topicUrl()}/json?poll=1&since=2m`);
-      const body = await r.text();
-      if (body.includes(`Ref ${ref}`)) Sync.status = 'confirmed';
-    } catch (e) { /* sent; the check could not run */ }
-  } else { Sync.cfg.pending = true; Sync.status = 'waiting'; }
-  saveSyncCfg();
-  Sync.busy = false; syncRefresh();
+    const response = await fetch(reportUrl(kind), {
+      method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: rep.text
+    });
+    if (!response.ok) {
+      Sync.status = 'rejected';
+      Sync.cfg.pending = true;
+    } else {
+      Sync.cfg.lastSent = sentAt;
+      Sync.cfg.reported = rep.count;
+      Sync.cfg.pending = S.events.length > rep.count;
+      Sync.status = 'confirmed';
+    }
+  } catch (e) {
+    Sync.cfg.pending = true;
+    Sync.status = 'waiting';
+  } finally {
+    saveSyncCfg();
+    Sync.busy = false;
+    syncRefresh();
+  }
   if (Sync.again) { Sync.again = false; sendProgress('exit'); }
 }
 function syncAfterQuestion(roundDone) {
@@ -3101,13 +3109,8 @@ function syncAfterQuestion(roundDone) {
 }
 function syncOnExit() { if (isPlayerSync() && Sync.cfg.pending) sendProgress('exit'); }
 function syncBeacon() {
-  // Page is closing: a keepalive request can finish after the page is gone. (sendBeacon is not allowed from file:// pages.)
-  if (!isPlayerSync() || !Sync.cfg.pending || Sync.busy || navigator.onLine === false) return;
-  const ref = newRef(); const rep = reportText('close', ref); if (!rep.any) return;
-  try {
-    fetch(reportUrl('close'), { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: rep.text }).catch(() => {});
-    Sync.cfg.reported = rep.count; Sync.cfg.lastSent = Date.now(); Sync.cfg.pending = false; saveSyncCfg();
-  } catch (e) { /* ignore */ }
+  // Keep the local report pending if the page closes before ntfy confirms receipt.
+  if (isPlayerSync() && Sync.cfg.pending && !Sync.busy && navigator.onLine !== false) sendProgress('close');
 }
 function syncBoot() {
   loadSyncCfg();
@@ -3118,7 +3121,7 @@ function syncBoot() {
 function syncStatusText() {
   if (!isPlayerSync()) return null;
   const when = Sync.cfg.lastSent ? new Date(Sync.cfg.lastSent).toLocaleString() : 'not yet';
-  return { sending: '📤 Sending a report…', confirmed: `📤 Report sent to a grown-up ✓ (${when})`, sent: `📤 Report sent (${when})`, waiting: '📤 Will send the report when the internet is back' }[Sync.status] || (Sync.cfg.pending ? '📤 A report will go out after this round' : `📤 Last report: ${when}`);
+  return { sending: '📤 Sending a report…', confirmed: `📤 Report sent to a grown-up ✓ (${when})`, rejected: '📤 ntfy rejected the report. It is saved here for retry.', waiting: '📤 Could not reach ntfy. The report is saved here for retry.' }[Sync.status] || (Sync.cfg.pending ? '📤 A report will go out after this round' : `📤 Last report: ${when}`);
 }
 
 /* ---------- Grown-ups tab ---------- */
