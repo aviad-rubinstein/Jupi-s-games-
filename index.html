@@ -3061,11 +3061,11 @@ function skillStats(k) {
   const fuOther = fu.filter(e => !e.skills[k].followup.tierMatch).length;
   return { first, indep, hinted, misses, repStarted, repDone, fu: fu.length, fuOk, fuOther, tier: S.skills[k].tier, window: eligibleWindow(k), extra: S.skills[k].extra, changes: S.skills[k].changes };
 }
-function itemDiagnostics(game) {
+function itemDiagnostics(game, included = null) {
   const list = game === 'math' ? MATH_TEMPLATES.map(t => ({ id: t.id, name: t.name })) : STORY_CASES.map(c => ({ id: c.id, name: c.title, level: c.level }));
   const extraIds = [...new Set(S.events.filter(e => e.game === game).map(e => e.content))].filter(id => !list.find(x => x.id === id));
   extraIds.forEach(id => list.push({ id, name: '(no longer in this version)', missing: true }));
-  return list.map(it => {
+  return list.filter(it => !included || included.has(it.id)).map(it => {
     const evs = S.events.filter(e => e.game === game && e.content === it.id);
     const codes = {}; let stalls = 0, repStarted = 0, repDone = 0, misses = 0;
     const alt = {};
@@ -3122,16 +3122,21 @@ function reportText(kind, ref) {
   const head = { session: 'Started playing', round: 'Finished a round', exit: 'Took a break', manual: 'Report', close: 'Stopped playing' }[kind];
   lines.push(`${head}: ${fresh.length} new question${fresh.length === 1 ? '' : 's'}${games.length ? ' (' + games.map(gname).join(', ') + ')' : ''}.`);
   ['math', 'story'].forEach(g => { const a = S.active[g]; if (a && a.done < a.target && (a.done > 0 || a.q)) lines.push(`${gname(g)} round paused at ${a.done} of ${a.target}${a.q && a.q.repair ? ', in the middle of a fix-up' : ''}.`); });
-  const skillsUsed = SKILLS.filter(k => fresh.some(e => e.skills[k] && e.skills[k].first));
-  if (skillsUsed.length) {
-    lines.push('', 'Right on first try with no help (new / all time):');
-    skillsUsed.forEach(k => {
-      const nf = fresh.filter(e => e.skills[k] && e.skills[k].first);
-      const ok = nf.filter(e => e.skills[k].first.ok && !e.skills[k].first.helped).length;
-      const st = skillStats(k);
-      lines.push(`- ${SKILL_NAME[k]}: ${ok} of ${nf.length} / ${st.indep} of ${st.first}, level ${st.tier + 1} of ${SKILL_MAX[k] + 1}${st.first < 5 ? ' (too few to judge yet)' : ''}`);
-    });
-  }
+  const rw = R();
+  const passport = Object.keys(rw.flags).sort();
+  const owned = Object.keys(rw.owned).filter(id => rw.owned[id]).sort();
+  lines.push('', 'Current save summary:',
+    `Coins: ${rw.coins} (earned ${rw.earned}, spent ${rw.spent}). Play tickets: ${rw.tickets}.`,
+    `All passport flags (${passport.length}, country codes): ${passport.join(' ') || 'none'}. Questions toward next flag: ${rw.flagProgress}.`,
+    `Owned shop items (game IDs): ${owned.join(' ') || 'none'}.`,
+    '', 'Right on first try with no help (new / all time):');
+  SKILLS.forEach(k => {
+    const nf = fresh.filter(e => e.skills[k] && e.skills[k].first);
+    const ok = nf.filter(e => e.skills[k].first.ok && !e.skills[k].first.helped).length;
+    const st = skillStats(k);
+    lines.push(`- ${SKILL_NAME[k]}: ${ok} of ${nf.length} / ${st.indep} of ${st.first}, level ${st.tier + 1} of ${SKILL_MAX[k] + 1}${st.first < 5 ? ' (too few to judge yet)' : ''}`);
+  });
+  const detailsStart = lines.length;
   const reps = [];
   fresh.forEach(e => Object.entries(e.skills).forEach(([k, r]) => { if (r.repairStarted) reps.push({ e, k, r }); }));
   if (reps.length) {
@@ -3146,15 +3151,33 @@ function reportText(kind, ref) {
   }
   const moves = SKILLS.flatMap(k => S.skills[k].changes.filter(c => c.ts > (Sync.cfg.lastSent || 0)).map(c => `- ${SKILL_NAME[k]}: ${c.from === c.to ? c.why : `level ${c.from + 1} to ${c.to + 1}`}`));
   if (moves.length) lines.push('', 'Level changes:', ...moves);
-  if (typeof R === 'function') { const rw = R(); const since = Sync.cfg.lastSent || 0; const pl = rw.plays.filter(p => p.ts > since); lines.push('', `Coins: ${rw.coins} (earned ${rw.earned} in all). Jump Trail since last report: ${pl.length} run${pl.length === 1 ? '' : 's'}, about ${Math.round(pl.reduce((a, p) => a + p.secs, 0) / 60)} min.`); const nf = Object.entries(rw.flags || {}).filter(([, v]) => v.ts > since).map(([k]) => (typeof COUNTRY !== 'undefined' && COUNTRY[k]) ? COUNTRY[k].name : k); if (nf.length) lines.push(`New passport flags: ${nf.join(', ')}.`); }
+  const since = Sync.cfg.lastSent || 0;
+  const plays = rw.plays.filter(p => p.ts > since);
+  const playMinutes = Math.round(plays.reduce((total, play) => total + play.secs, 0) / 60);
+  if (plays.length) lines.push('', `Jump Trail since last report: ${plays.length} runs, about ${playMinutes} min.`);
+  const newFlags = passport.filter(code => rw.flags[code].ts > since).map(code => COUNTRY[code]?.name || code);
+  if (newFlags.length) lines.push(`New passport flags: ${newFlags.join(', ')}.`);
   const pend = SKILLS.filter(k => S.pending[k]).map(k => SKILL_NAME[k]);
   if (pend.length) lines.push('', `Follow-ups still coming: ${pend.join(', ')}.`);
-  const touched = new Set(fresh.map(e => e.game + ':' + e.content));
-  const looks = ['math', 'story'].flatMap(g => itemDiagnostics(g).filter(it => touched.has(g + ':' + it.id) && it.signals.length).map(it => `- ${it.id} ${it.name}: ${it.signals.join('; ')}`));
+  const looks = games.flatMap(game => {
+    const touched = new Set(fresh.filter(e => e.game === game).map(e => e.content));
+    return itemDiagnostics(game, touched).filter(it => it.signals.length)
+      .map(it => `- ${it.id} ${it.name}: ${it.signals.join('; ')}`);
+  });
   if (looks.length) lines.push('', 'Questions worth a look in Grown-ups:', ...looks);
-  lines.push('', `Full details: Grown-ups screen in the game. Ref ${ref}`);
-  let text = lines.join('\n');
-  if (text.length > 3000) text = text.slice(0, 2900) + `\n…\nRef ${ref}`;
+
+  // The snapshot and reference fit first; optional details stay within ntfy’s text limit.
+  const footer = `\n\nFull save: Grown-ups → Save Progress. Ref ${ref}`;
+  const encoder = new TextEncoder();
+  let text = lines.slice(0, detailsStart).join('\n');
+  let bytes = encoder.encode(text + footer).length;
+  for (const line of lines.slice(detailsStart)) {
+    const size = encoder.encode('\n' + line).length;
+    if (bytes + size > 3600) break;
+    text += '\n' + line;
+    bytes += size;
+  }
+  text += footer;
   return { text, count: S.events.length, any: fresh.length > 0 };
 }
 function reportUrl(kind) {
@@ -3232,7 +3255,7 @@ function parentsSending() {
       h('p', null, 'The game sends a report after the first finished question of a visit and at the end of each round. It also sends any unsent results when he taps Save & exit or closes the game. Open this link on your phone:'),
       h('p', null, h('a', { href: url, target: '_blank', rel: 'noopener', style: 'font-size:20px;font-weight:700;word-break:break-all' }, url)),
       h('p', { class: 'tiny' }, 'The server keeps reports for about 12 hours. The ntfy app keeps reports it receives on your phone. Subscribe in the app with ntfy.sh as the server and this topic: ', h('b', null, NTFY_TOPIC)),
-      h('p', { class: 'tiny muted' }, 'Reports contain no names or school details. They pass through the free public ntfy.sh service. The topic name is long and random, but anyone who had it could read the reports, so keep it private. For the complete history, use Save Progress.')),
+      h('p', { class: 'tiny muted' }, 'Reports include all passport flags and the current coin balance, with no names or school details. They pass through the free public ntfy.sh service. The topic name is long and random, but anyone who had it could read the reports, so keep it private. For a restorable backup with the full history, link a save folder or use Save Progress.')),
     h('div', { class: 'card' }, h('h3', null, 'Status on this device'),
       h('p', null, h('b', null, isPlayerSync() ? syncStatusText() : 'Reports are turned off in this browser.')),
       h('div', { class: 'row' },
