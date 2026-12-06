@@ -2742,11 +2742,12 @@ function validPartners(cs, th, keep, need) {
 }
 
 /* ---------- persistence ---------- */
-const Save = { status: 'unknown', lastError: null };
+const Save = { status: 'unknown', lastError: null, unreadable: false };
 function storageProbe() {
   try { const k = STORAGE_KEY + '.probe'; window.localStorage.setItem(k, '1'); window.localStorage.removeItem(k); return true; } catch (e) { Save.lastError = String(e && e.name || e); return false; }
 }
 function localSave() {
+  if (Save.unreadable) return;
   try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); Save.status = 'on'; }
   catch (e) { Save.status = 'off'; Save.lastError = String(e && e.name || e); }
 }
@@ -2760,8 +2761,14 @@ function loadPersisted() {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const res = validateState(JSON.parse(raw));
-    return res.ok ? res.state : null;
-  } catch (e) { return null; }
+    if (res.ok) return res.state;
+    Save.lastError = res.error;
+  } catch (e) {
+    Save.lastError = String(e.message || e);
+  }
+  Save.unreadable = true;
+  Save.status = 'off';
+  return null;
 }
 function exportFile() {
   return JSON.stringify({ format: FILE_FORMAT, formatVersion: FILE_VERSION, exportedAt: new Date().toISOString(), state: S }, null, 1);
@@ -4952,15 +4959,22 @@ document.addEventListener('keydown', ev => {
 async function boot() {
   const ok = storageProbe();
   Save.status = ok ? 'on' : 'off';
-  const loaded = ok ? loadPersisted() : null;
+  // A full storage quota can prevent the write probe while the existing save is still readable.
+  const loaded = loadPersisted();
   if (loaded) restoreDurable(loaded);
   root.replaceChildren(h('div',{class:'card',role:'status'},'Loading your saved progress…'));
   await bootDurable(loaded);
-  localSave();
-  // Do not write an empty fresh state over an inaccessible existing disk save.
-  if (hasProgress(S) || Durable.status === 'linked') queueDurableSave();
+  if (hasProgress(S)) {
+    localSave();
+    queueDurableSave();
+  }
+  if (Save.unreadable) {
+    ui.notice = hasProgress(S)
+      ? 'Progress was recovered from another save. The unreadable browser save was kept. Use Grown-ups → Save Progress to keep a copy.'
+      : 'The browser save could not be read and was kept for recovery. Try Restore / connect my progress, or load a backup in Grown-ups.';
+  }
   syncBoot(); render();
-  window.addEventListener('pagehide', () => { localSave(); syncBeacon(); });
+  window.addEventListener('pagehide', () => { if (hasProgress(S)) localSave(); syncBeacon(); });
 }
 boot();
 
